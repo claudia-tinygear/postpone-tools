@@ -20,7 +20,7 @@ In Claude Code:
 ```
 
 ## Settings: choose what always loads
-In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: `/plugin configure postpone-tools@tinygearco`.
+In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: `/plugin configure postpone-tools@tinygear`.
 
 | Setting | Always loads | Default |
 |-|-|-|
@@ -37,17 +37,18 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 
 ## FAQ
 ### How many tokens does it save?
-That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example from our own setup in the Claude desktop app, with many tools, MCP servers and skills:
+That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example, measured with version 1.0.0 in Claude Code 2.1.358 with Claude Opus 5.6, the default settings and only a few small MCP servers and skills added:
 
-| First request of a session | Tokens |
-|-|-|
-| Without the plugin | 61,051 |
-| With the plugin | 29,277 |
-| **Saved** | **31,774 (52%)** |
+| Tokens in the first request | Without | With | Saved |
+|-|-|-|-|
+| Interactive session, with MCP servers | 32,966 | 15,283 | **17,683 (54%)** |
+| Print mode (`claude -p`), with MCP servers | 22,152 | 12,202 | **9,950 (45%)** |
+| Print mode, no MCP servers | 20,035 | 11,093 | **8,942 (45%)** |
 
-- We compared two real sessions on the same model and Claude Code version, using a version of the plugin from before 1.0.0. It wasn't a controlled test.
+- Each figure comes from two or three new sessions with the same prompt, tools, MCP servers and skills, and they gave the same total. We left out one more session without the plugin (20,381), because one of its MCP servers hadn't connected.
+- The totals include tokens written to and read from the cache.
 - The saving shrinks a little as Claude loads what a task needs.
-- Your bill or usage limit drops by less than half: later requests mostly reread the context from the cache, which costs less.
+- Your bill or usage limit drops by a smaller share: later requests mostly reread the context from the cache, which costs less.
 
 To measure your own, run `/context` in a new session with and without the plugin.
 

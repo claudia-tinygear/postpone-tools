@@ -1,7 +1,16 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Loaded } from './rules'
-import { fillLists, idOf, isLoaded, isLocked, loadedOf, trimInstructions, trimSkills } from './rules'
+import {
+  fillLists,
+  fixNames,
+  idOf,
+  isLoaded,
+  isLocked,
+  loadedOf,
+  trimInstructions,
+  trimSkills,
+} from './rules'
 
 const loadSkills = async ($: EngineInterface): Promise<string[]> => {
   const kept = await $.store.get('skills').catch(() => undefined)
@@ -35,13 +44,34 @@ export const register: Register = (on, options) => {
   const loaded = loadedOf(options)
   // Whose instructions Claude, or a subagent, has been given since they were cut.
   const given = new Set<string>()
+  let announced = false
 
   on('session.start', async ($, e, next) => {
     // Also runs after a save, which reloads the plugin.
+    announced = false
     await refresh($, loaded).catch(() => undefined)
 
     return next(e)
   })
+
+  // Servers may connect after the start, so the lists are filled again after a turn.
+  on('turn.complete', async ($, e, next) => {
+    await refresh($, loaded).catch(() => undefined)
+
+    return next(e)
+  })
+
+  // Claude Code writes the first list of names before it asks `tool.describe`, so
+  // that list still lacks what only this plugin postpones. A subagent may have
+  // fewer tools than `tool.list` gives: nothing is added to its list.
+  on('prompt.attachment', { type: 'deferred_tools_delta' }, async ($, e, next) => {
+    const isFirst = !e.agentId && !announced
+    const add = isFirst ? (await $.tool.list()).map(({ name }) => name) : []
+    if (isFirst) announced = true
+    const text = fixNames(e.text, loaded, add)
+
+    return text === null ? { text } : next({ ...e, text })
+  }).catch(($, e, next) => next(e))
 
   on('tool.describe', async (_, e, next) => {
     const told = await next(e)

@@ -95,3 +95,26 @@ export const trimInstructions = (list: string, loaded: Loaded, servers: string[]
   // Only the introduction left: nothing to introduce.
   return { text: kept.some(part => part.startsWith('## ')) ? kept.join('\n') : null, cut }
 }
+
+/** The list of postponed tool names without the loaded ones, and with those of `add` it lacks. */
+export const fixNames = (list: string, loaded: Loaded, add: string[]) => {
+  const found = /(before calling them:\n)((?:[^\n]+(?:\n|$))+)/.exec(list)
+  if (!found) return list
+  const [block = '', head = '', body = ''] = found
+  // A line is a name, or "name: when to use it".
+  const nameOf = (line: string) => line.split(': ')[0] ?? line
+  const isWaiting = (name: string) => isLocked(name) || !isLoaded(loaded, idOf(name))
+  const before = body.split('\n').filter(Boolean)
+  const names = new Set(before.map(nameOf))
+  const lines = [
+    ...before.filter(line => isWaiting(nameOf(line))),
+    ...add.filter(name => !isLoaded(loaded, idOf(name)) && !names.has(name)),
+  ]
+  const end = body.endsWith('\n') ? '\n' : ''
+  if (lines.length > 0) return list.replace(block, () => head + lines.join('\n') + end)
+
+  // Nothing left to name: drop the list, and keep what else the message says.
+  const rest = list.slice(found.index + block.length).trim()
+
+  return rest || null
+}

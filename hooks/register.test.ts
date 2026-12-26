@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { fillLists, loadedOf } from './rules'
+import { fillLists, fixNames, loadedOf } from './rules'
 
 const LIST = [
   'The following skills are available for use with the Skill tool:',
@@ -101,4 +101,26 @@ test('each setting lists what is postponed', () => {
     'Preload Skill | POSTPONED: anthropic-skills:docx, claude-api',
   ])
   expect(fillLists(text, loaded, ids)).toBe(text)
+})
+
+const NAMES = 'Now available, load them before calling them:\nBash\nWebSearch: Search the web.\nEndConversation'
+
+test('the first list names every postponed tool and no loaded one', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const type = 'deferred_tools_delta'
+  const kept = 'Now available, load them before calling them:\nWebSearch: Search the web.\nEndConversation'
+
+  expect((await attach($, type, NAMES, { agentId: 'a' })).text).toBe(kept)
+  expect((await attach($, type, NAMES)).text).toBe(
+    `${kept}\nReportFindings\nmcp__fake__one\nmcp__fake__two`,
+  )
+  expect((await attach($, type, NAMES)).text).toBe(kept)
+})
+
+test('a list with only loaded names goes, the rest of the message stays', () => {
+  const loaded = loadedOf(SAVED)
+  const list = 'Load them before calling them:\nBash\nmcp__demo__one\n'
+  expect(fixNames(list, loaded, [])).toBe(null)
+  expect(fixNames(`${list}\nStill connecting: fake`, loaded, [])).toBe('Still connecting: fake')
+  expect(fixNames('Something else', loaded, ['WebSearch'])).toBe('Something else')
 })
