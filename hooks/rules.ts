@@ -1,8 +1,8 @@
-/** The Settings tab has one text setting for each of these: `preload_…`. */
+/** The Settings tab has one text setting for each of these. */
 const SECTIONS = [
-  { key: 'tools', prefix: '' },
-  { key: 'servers', prefix: 'mcp__' },
-  { key: 'skills', prefix: 'skill:' },
+  { setting: 'preload_tools', prefix: '' },
+  { setting: 'preload_servers', prefix: 'mcp__' },
+  { setting: 'preload_skills', prefix: 'skill:' },
 ] as const
 
 const HEADER = 'POSTPONED: '
@@ -27,8 +27,8 @@ const sectionOf = (id: string) => SECTIONS.findLast(({ prefix }) => id.startsWit
 /** The names typed in the settings, in any case. */
 export const loadedOf = (options: Options): Loaded =>
   new Set(
-    SECTIONS.flatMap(({ key, prefix }) =>
-      namesIn(options[`preload_${key}`]).map(name => low(prefix + name)),
+    SECTIONS.flatMap(({ setting, prefix }) =>
+      namesIn(options[setting]).map(name => low(prefix + name)),
     ),
   )
 
@@ -40,14 +40,14 @@ export const fillLists = (manifest: string, loaded: Loaded, ids: string[]) => {
   const parsed = JSON.parse(manifest)
   const userConfig = { ...parsed.userConfig }
   for (const section of SECTIONS) {
-    const { key, prefix } = section
-    const field = userConfig[`preload_${key}`]
+    const { setting, prefix } = section
+    const field = userConfig[setting]
     const before = namesIn(String(field.description ?? '').replace(HEADER, ''))
     const found = ids.filter(id => sectionOf(id) === section).map(id => id.slice(prefix.length))
     const postponed = [...new Set([...before, ...found])]
       .filter(name => name !== NOBODY && !isLoaded(loaded, prefix + name))
       .sort((a, b) => a.localeCompare(b))
-    userConfig[`preload_${key}`] = {
+    userConfig[setting] = {
       ...field,
       description: HEADER + (postponed.join(', ') || NOBODY),
     }
@@ -62,7 +62,7 @@ export const trimSkills = (list: string, loaded: Loaded) => {
   const names: string[] = []
   // A skill starts with "- name: " or "- name (alias): " and may run over several lines.
   const kept = list.split(/\n(?=- [\w:.-]+(?: \([^)]*\))?: )/).filter(entry => {
-    const name = /^- ([\w:.-]+)(?: \([^)]*\))?: /.exec(entry)?.[1]
+    const name = entry.match(/^- ([\w:.-]+)(?: \([^)]*\))?: /)?.[1]
     if (!name) return true
     skills.push(name)
     if (isLoaded(loaded, `skill:${name}`)) return true
@@ -84,7 +84,7 @@ export const trimInstructions = (list: string, loaded: Loaded, servers: string[]
   let id = ''
   const kept = list.split(/\n(?=## )/).filter(part => {
     // Any other heading belongs to the server above it.
-    const named = `mcp__${/^## (.+)/.exec(part)?.[1]?.replace(/[^\w-]/g, '_')}`
+    const named = `mcp__${part.match(/^## (.+)/)?.[1]?.replace(/[^\w-]/g, '_')}`
     if (servers.includes(named)) id = named
     if (!id || isLoaded(loaded, id)) return true
     cut[id] = cut[id] ? `${cut[id]}\n${part}` : part
@@ -98,7 +98,7 @@ export const trimInstructions = (list: string, loaded: Loaded, servers: string[]
 
 /** The list of postponed tool names without the loaded ones, and with those of `add` it lacks. */
 export const fixNames = (list: string, loaded: Loaded, add: string[]) => {
-  const found = /(before calling them:\n)((?:[^\n]+(?:\n|$))+)/.exec(list)
+  const found = list.match(/(before calling them:\n)((?:[^\n]+(?:\n|$))+)/)
   if (!found) return list
   const [block = '', head = '', body = ''] = found
   // A line is a name, or "name: when to use it".
@@ -114,7 +114,7 @@ export const fixNames = (list: string, loaded: Loaded, add: string[]) => {
   if (lines.length > 0) return list.replace(block, () => head + lines.join('\n') + end)
 
   // Nothing left to name: drop the list, and keep what else the message says.
-  const rest = list.slice(found.index + block.length).trim()
+  const rest = list.slice((found.index ?? 0) + block.length).trim()
 
   return rest || null
 }

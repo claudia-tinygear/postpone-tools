@@ -12,18 +12,23 @@ import {
   trimSkills,
 } from './rules'
 
-const loadSkills = async ($: EngineInterface): Promise<string[]> => {
+async function loadSkills($: EngineInterface): Promise<string[]> {
   const kept = await $.store.get('skills').catch(() => undefined)
 
   return Array.isArray(kept) ? kept.filter(one => typeof one === 'string') : []
 }
 
-const loadInstructions = async ($: EngineInterface) =>
-  ((await $.store.get('instructions').catch(() => undefined)) ?? {}) as Record<string, string>
+async function loadInstructions($: EngineInterface) {
+  const kept = await $.store.get('instructions').catch(() => undefined)
 
-const listIds = async ($: EngineInterface) => [
-  ...new Set((await $.tool.list()).map(({ name }) => idOf(name))),
-]
+  return (kept ?? {}) as Record<string, string>
+}
+
+async function listIds($: EngineInterface) {
+  const tools = await $.tool.list()
+
+  return [...new Set(tools.map(({ name }) => idOf(name)))]
+}
 
 // An installed copy sits in `cache/<marketplace>/<plugin>/<version>`. Only there
 // may the lists change: a source folder stays free of anyone's own tool names.
@@ -31,13 +36,14 @@ const isInstalled = (root: string) =>
   /\/cache\/[^/]+\/postpone-tools\/[^/]+\/?$/.test(root.replaceAll('\\', '/'))
 
 // Lists what is postponed below each setting, in this plugin's own plugin.json.
-const refresh = async ($: EngineInterface, loaded: Loaded) => {
+async function refresh($: EngineInterface, loaded: Loaded) {
   if (!isInstalled($.plugin.root)) return
-  const manifest = `${$.plugin.root}/.claude-plugin/plugin.json`
-  const ids = [...(await listIds($)), ...(await loadSkills($)).map(name => `skill:${name}`)]
-  const before = await $.fs.read(manifest)
+  const tools = await listIds($)
+  const skills = await loadSkills($)
+  const ids = [...tools, ...skills.map(name => `skill:${name}`)]
+  const before = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`)
   const text = fillLists(before, loaded, ids)
-  if (text !== before) await $.fs.write(manifest, text)
+  if (text !== before) await $.fs.write(`${$.plugin.root}/.claude-plugin/plugin.json`, text)
 }
 
 export const register: Register = (on, options) => {
@@ -73,7 +79,7 @@ export const register: Register = (on, options) => {
     return text === null ? { text } : next({ ...e, text })
   }).catch(($, e, next) => next(e))
 
-  on('tool.describe', async (_, e, next) => {
+  on('tool.describe', async ($, e, next) => {
     const told = await next(e)
     if (!isLoaded(loaded, idOf(e.tool))) return { ...told, isDeferred: true }
 
@@ -91,7 +97,8 @@ export const register: Register = (on, options) => {
 
   // A postponed server's instructions wait until ToolSearch loads one of its tools.
   on('prompt.attachment', { type: 'mcp_instructions_delta' }, async ($, e, next) => {
-    const { text, cut } = trimInstructions(e.text, loaded, await listIds($))
+    const servers = await listIds($)
+    const { text, cut } = trimInstructions(e.text, loaded, servers)
     const ids = Object.keys(cut)
     if (ids.length === 0) return next(e)
     // Not kept means not cut: Claude would never get them.

@@ -60,8 +60,8 @@ Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the
 
 ## What it reads and writes
 - Reads: the names of your tools, the skill list and the MCP server instructions given to Claude, and its own settings.
-- Changes: what Claude sees of them, as described above.
-- Writes: the `POSTPONED:` lists, in the `plugin.json` of its own installed copy, and a small store of skill names and server instructions.
+- Changes: what Claude sees of them, as described above. For each tool, its `tool.describe` hook only switches whether the tool is postponed (`isDeferred`); it never changes the description. Other hooks shorten the lists of postponed tools and skills and the MCP server instructions, and add those instructions back once ToolSearch loads the server's first tool.
+- Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store of skill names and server instructions.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.
 
 ## Development
