@@ -37,7 +37,19 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 
 ## FAQ
 ### How many tokens does it save?
-That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. To measure it, run `/context` in a new session with and without the plugin.
+That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example from our own setup in the Claude desktop app, with many tools, MCP servers and skills:
+
+| First request of a session | Tokens |
+|-|-|
+| Without the plugin | 61,051 |
+| With the plugin | 29,277 |
+| **Saved** | **31,774 (52%)** |
+
+- We compared two real sessions on the same model and Claude Code version, using a version of the plugin from before 1.0.0. It wasn't a controlled test.
+- The saving shrinks a little as Claude loads what a task needs.
+- Your bill or usage limit drops by less than half: later requests mostly reread the context from the cache, which costs less.
+
+To measure your own, run `/context` in a new session with and without the plugin.
 
 ### Doesn't Claude Code already defer MCP tools?
 Yes, most of them, with tool search. This plugin also postpones built-in tools, MCP server instructions and skill descriptions, and lets you choose the exceptions.
