@@ -1,0 +1,104 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+import { fillLists, loadedOf } from './rules'
+
+const LIST = [
+  'The following skills are available for use with the Skill tool:',
+  '',
+  '- kat: Delegate to Kat.',
+  '- claude-api: Reference for the API.',
+  'TRIGGER: whenever Claude is named',
+  '- review (check): Reads the change.',
+  '- anthropic-skills:docx: Word files.',
+].join('\n')
+
+const tools = ['Bash', 'ToolSearch', 'ReportFindings', 'mcp__fake__one', 'mcp__fake__two']
+
+const SAVED = { preload_tools: 'Bash', preload_servers: 'demo', preload_skills: 'kat' }
+const MANIFEST = JSON.stringify({
+  name: 'postpone-tools',
+  userConfig: {
+    preload_tools: { title: 'Preload Tool', description: 'POSTPONED: WebSearch' },
+    preload_servers: { title: 'Preload Server', description: 'POSTPONED: None' },
+    preload_skills: { title: 'Preload Skill', description: 'POSTPONED: claude-api' },
+  },
+})
+
+const beneath = (on: any) => {
+  mock.store(on, {})
+  on('tool.describe', (_: unknown, e: any) => ({
+    description: e.description,
+    ...(e.isDeferred && { isDeferred: true }),
+  }))
+  on('tool.list', () => ({
+    value: tools.map(name => ({ name, description: 'd', mcp: name.startsWith('mcp__') })),
+  }))
+  on('prompt.attachment', (_: unknown, e: any) => ({ text: e.text }))
+  on('tool.call', { tool: 'ToolSearch' }, () => ({
+    result: { matches: ['mcp__fake__one', 'mcp__fake__two'], query: 'q', total_deferred_tools: 2 },
+  }))
+}
+
+const describe = ($: any, tool: string, more = {}) =>
+  $.tool.describe({ tool, description: 'd', provider: { plugin: 'engine', tier: 'core' }, ...more })
+const attach = ($: any, type: string, text: string, more = {}) =>
+  $.prompt.attachment({ type, text, origin: { kind: 'engine' }, ...more })
+
+test('everything is postponed but the loaded list and the locked tools', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  for (const tool of ['ReportFindings', 'WebSearch', 'mcp__fake__one', 'SomethingNew'])
+    expect((await describe($, tool)).isDeferred).toBe(true)
+  for (const tool of ['Bash', 'ToolSearch', 'SubagentHandback', 'mcp__demo__one'])
+    expect((await describe($, tool, { isDeferred: tool === 'Bash' })).isDeferred).not.toBe(true)
+})
+
+test('a postponed server gives its instructions once its tools load', async ($, on) => {
+  beneath(on)
+  const intro = '# MCP Server Instructions\n\nHow to use the tools:\n'
+  const fake = '## fake\nRule one.\n## Part of fake\nRule two.'
+  const search = async (more = {}) =>
+    (await ($ as any).tool.call({ tool: 'ToolSearch', query: 'q', ...more })).context
+  const type = 'mcp_instructions_delta'
+
+  expect((await attach($, type, `${intro}\n${fake}`)).text).toBe(null)
+  expect(await search()).toEqual([fake])
+  expect(await search()).toBe(undefined)
+  expect(await search({ agentId: 'a' })).toEqual([fake])
+  await attach($, type, `${intro}\n${fake}`)
+  expect(await search()).toEqual([fake])
+})
+
+test('a server that always loads keeps its instructions', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const text = 'Intro\n\n## demo\nRule one.'
+  expect((await attach($, 'mcp_instructions_delta', text)).text).toBe(text)
+})
+
+test('postponed skills keep only their names', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const { text } = await attach($, 'skill_listing', LIST)
+  expect(text).toContain('- kat: Delegate to Kat.')
+  expect(text).toContain('needs one: claude-api, review, anthropic-skills:docx')
+  expect(text).not.toContain('TRIGGER')
+  expect(text).not.toContain('Reads the change')
+})
+
+test('names typed in any case, with commas or spaces, are loaded', { options: { ...SAVED, preload_tools: 'bash,WebSearch  Read' } }, async ($, on) => {
+  beneath(on)
+  for (const tool of ['Bash', 'WebSearch', 'Read'])
+    expect((await describe($, tool)).isDeferred).toBe(undefined)
+  expect((await describe($, 'Edit')).isDeferred).toBe(true)
+})
+
+test('each setting lists what is postponed', () => {
+  const loaded = loadedOf({ preload_tools: 'WebSearch', preload_servers: 'fake', preload_skills: 'kat' })
+  const ids = ['Bash', 'ToolSearch', 'ReportFindings', 'mcp__fake', 'skill:anthropic-skills:docx', 'skill:kat']
+  const text = fillLists(MANIFEST, loaded, ids)
+  const fields: Record<string, any>[] = Object.values(JSON.parse(text).userConfig)
+  expect(fields.map(({ title, description }) => `${title} | ${description}`)).toEqual([
+    'Preload Tool | POSTPONED: Bash, ReportFindings',
+    'Preload Server | POSTPONED: None',
+    'Preload Skill | POSTPONED: anthropic-skills:docx, claude-api',
+  ])
+  expect(fillLists(text, loaded, ids)).toBe(text)
+})

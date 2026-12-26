@@ -1,0 +1,41 @@
+{
+  "name": "postpone-tools",
+  "displayName": "Postpone Tools & Skills",
+  "version": "1.0.0",
+  "description": "Postpones Claude Code tools, MCP servers and skills until a task needs them, so they take up less context. You choose what always loads.",
+  "author": {
+    "name": "Tiny Gear Co."
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "context-window",
+    "token-usage",
+    "lazy-loading",
+    "deferred-tools",
+    "tool-search",
+    "mcp",
+    "skills",
+    "on-demand",
+    "preload"
+  ],
+  "userConfig": {
+    "preload_tools": {
+      "type": "string",
+      "title": "Preload Tool",
+      "description": "POSTPONED: None",
+      "default": "Agent, AskUserQuestion, Bash, Edit, Read, Skill, Write"
+    },
+    "preload_servers": {
+      "type": "string",
+      "title": "Preload Server",
+      "description": "POSTPONED: None",
+      "default": ""
+    },
+    "preload_skills": {
+      "type": "string",
+      "title": "Preload Skill",
+      "description": "POSTPONED: None",
+      "default": ""
+    }
+  }
+}

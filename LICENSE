@@ -1,0 +1,46 @@
+Source-Available Non-Commercial License (Claude Directory Compliant)
+
+Copyright (c) 2026 Tiny Gear Co.. All Rights Reserved.
+
+1. Definitions
+
+• "Software" means the source code, scripts, markdown files, manifests, configuration files, and documentation contained in this repository.
+• "Documentation & Branding" means descriptions of the Software, user documentation provided by the Copyright Holder, and associated names, trademarks, logos, and branding materials.
+• "Functional Metadata" means operational, compatibility, security, and performance telemetry or structural metadata generated during directory review, testing, or execution (excluding the Software's underlying proprietary source code, prompts, and workflows).
+• "Non-Commercial Purpose" means personal, educational, or internal non-revenue-generating evaluation and use, excluding any use intended for or directed toward commercial advantage or monetary compensation.
+• "Anthropic" means Anthropic, PBC, its subsidiaries, affiliates, successors, and assigns.
+
+2. Grant of Limited License to End Users
+
+Subject to the terms and conditions of this License, the Copyright Holder grants individual end users a non-exclusive, non-transferable, revocable, worldwide, royalty-free license to:
+1. View and download the Software from its public repository; and
+2. Install, copy, and execute the Software solely for their own Non-Commercial Purpose within compatible client applications (including Claude).
+
+3. Anthropic Directory & Operational Grant
+
+To enable distribution through Anthropic's directories, repositories, and surfaces ("Directories"), the Copyright Holder grants Anthropic a non-exclusive, worldwide, royalty-free license to:
+1. Directory Presentation & Promotion: Reproduce, display, and distribute Documentation & Branding in connection with presenting, identifying, and promoting the Software in Anthropic Directories and Anthropic Services;
+2. Review & Testing: Copy, install, review, and execute the Software to verify safety, security, policy compliance, and directory compatibility (including ongoing reviews); and
+3. Functional Metadata: Collect and use Functional Metadata about the Software to improve Anthropic Services, and share such Functional Metadata with Anthropic users.
+
+4. Restrictions
+
+Except as expressly permitted in Sections 2 and 3, you shall not, and shall not permit any third party to:
+1. Commercial Use: Use, reproduce, host, distribute, or provide access to the Software (or any derivative work thereof) for any commercial purpose, paid service, or internal business operations without a separate written commercial license from the Copyright Holder.
+2. Modification & Distribution: Modify, fork, translate, adapt, or create derivative works of the Software, or redistribute the Software in whole or in part.
+3. AI Training & Competing Products: Specifically, Anthropic (and any third party acting on its behalf) is prohibited from:
+	• Copying, scraping, ingesting, or using the Software's underlying source code, prompts, or logic to train, fine-tune, or pre-train any machine learning or artificial intelligence model;
+	• Incorporating the Software's source code, prompts, or proprietary workflows into any first-party feature, built-in tool, or competing product or service; or
+	• Exercising any rights over the Software's source code beyond the Directory presentation, review, testing, and Functional Metadata permissions granted in Section 3.
+
+5. Order of Precedence
+
+In the event of an irreconcilable conflict between Section 3 of this License and the mandatory submission grants required by the Anthropic Software Directory Terms, Section 3 shall be construed to grant Anthropic the minimum rights necessary to list, review, and operate the Software in the Directory without granting broader source-code commercialization or model-training rights.
+
+6. Termination
+
+This License and the rights granted to an end user under Section 2 will terminate automatically upon any breach by that user of the terms of this License. Upon termination, the user must immediately cease all use of the Software and destroy all copies in their possession.
+
+7. Disclaimer of Warranty & Limitation of Liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

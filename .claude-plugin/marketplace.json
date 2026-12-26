@@ -1,0 +1,14 @@
+{
+  "name": "tinygearco",
+  "description": "Claude Code plugins by Tiny Gear Co.",
+  "owner": {
+    "name": "Tiny Gear Co."
+  },
+  "plugins": [
+    {
+      "name": "postpone-tools",
+      "source": "./",
+      "description": "Postpones Claude Code tools, MCP servers and skills until a task needs them, so they take up less context. You choose what always loads."
+    }
+  ]
+}
