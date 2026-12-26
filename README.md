@@ -1,22 +1,25 @@
-# Postpone Tools: lazy loading for Claude Code tools, MCP servers and skills
-Every tool, MCP server and skill you add puts text into Claude's context, needed or not. This plugin postpones them until a task needs them. You choose what always loads.
+# Postpone Tools: save tokens in Claude Code
+**Reduce Claude Code token usage and free up your context window.** This plugin loads tools, MCP servers and skills only when a task needs them. You choose what always loads.
 
-## What changes
+Every tool, MCP server and skill you add puts text into Claude's context, needed or not. That context bloat costs tokens and leaves less room for your code and conversation. Postpone Tools adds lazy loading: Claude sees the names and gets the rest on demand.
+
+## How it reduces context usage
 | | Without the plugin | With the plugin |
 |-|-|-|
-| Tools and MCP tools | Many load in full at the start | Claude sees the name and loads the rest with ToolSearch |
+| Built-in tools | Many load in full at the start | Claude sees the name and loads the rest with ToolSearch |
+| MCP tools | Most wait for ToolSearch, some always load | All wait, unless you choose otherwise |
 | MCP server instructions | Load at the start | Load with the server's first tool |
 | Skills | Name and description listed | Only the name listed; all still run when typed |
 
 New tools, servers and skills start postponed too.
 
-## Install
+## Install the Claude Code plugin
 In Claude Code:
 ```
 /plugin install postpone-tools --marketplace claudia-tinygear/postpone-tools
 ```
 
-## Settings
+## Settings: choose what always loads
 In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: `/plugin configure postpone-tools@tinygearco`.
 
 | Setting | Always loads | Default |
@@ -31,6 +34,16 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 - A misspelt name does nothing: the right one stays under `POSTPONED:`.
 - Keep Bash and Read loaded: Claude needs them in nearly every session.
 - ToolSearch and the tools that end a run always load.
+
+## FAQ
+### How many tokens does it save?
+That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. To measure it, run `/context` in a new session with and without the plugin.
+
+### Doesn't Claude Code already defer MCP tools?
+Yes, most of them, with tool search. This plugin also postpones built-in tools, MCP server instructions and skill descriptions, and lets you choose the exceptions.
+
+### Can Claude still use a postponed tool or skill?
+Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the first time. Claude picks a postponed skill by its name alone, so preload the skills it should recognise by their description.
 
 ## What it reads and writes
 - Reads: the names of your tools, the skill list and the MCP server instructions given to Claude, and its own settings.

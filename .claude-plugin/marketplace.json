@@ -8,7 +8,7 @@
     {
       "name": "postpone-tools",
       "source": "./",
-      "description": "Postpones Claude Code tools, MCP servers and skills until a task needs them, so they take up less context. You choose what always loads."
+      "description": "Save tokens in Claude Code: load tools, MCP servers and skills only when needed, and free up your context window. You choose what always loads."
     }
   ]
 }
