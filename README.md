@@ -1,4 +1,7 @@
 # Tiny Gear Lazyloader: save tokens in Claude Code
+> ### ⚡ 45% fewer tokens in your first request
+> **More than twice the saving of the next best of the 3 similar projects we tested: 45% against 20%, 11% and 11%.** That comes on top of what Claude Code already saves by itself. [See the comparison →](#how-does-it-compare-with-similar-projects)
+
 **Reduce Claude Code token usage and free up your context window.** Every tool, MCP server and skill you add puts text into Claude's context, needed or not. Tiny Gear Lazyloader adds lazy loading: at the start, Claude gets only the names of built-in tools, MCP tools and agent types, and a short hint for each skill and MCP server. A tool's description and parameters load when Claude looks it up with ToolSearch, and a skill's content when it runs. The plugin also shortens the longest tool descriptions. It removes no tool or skill, and you choose what always loads.
 
 ## How it reduces context usage
@@ -70,6 +73,24 @@ With the plugin:
 claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"tinygear-lazyloader@tinygear":true}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
 ```
 Each starts a new session with one short prompt and shows three numbers. Add them up: that is the first request. The difference between the two totals is what the plugin saves. Your settings don't change. Don't compare with `/context`: it counts skills and server instructions as if they were not shortened.
+
+### How does it compare with similar projects?
+We measured the first request of a new session with each of them, on 2 January 2027:
+
+| Setup | Tokens in the first request | Saved compared with Claude Code alone |
+|-|-|-|
+| **Tiny Gear Lazyloader 1.3.1** | **12,892** | **45%** |
+| [cc-delay-no-more](https://github.com/ruihe774/cc-delay-no-more) (`135b288`) | 18,696 | 20% |
+| [mcp-tool-search](https://github.com/KGT24k/mcp-tool-search) 1.4.0 (`cda34dc`) | 20,726 | 11% |
+| [lazy-mcp](https://github.com/voicetreelab/lazy-mcp) (`44abd4d`) | 20,755 | 11% |
+| Claude Code alone, with its own tool search | 23,269 | |
+| Claude Code with tool search off, everything loaded | 56,830 | |
+
+- Same for all: Claude Code 2.1.358 in print mode, Claude Opus 5.6, one short prompt, and four MCP servers with 69 tools: filesystem, memory, everything and github. Our own instruction files and other plugins were active in every run.
+- Two runs each, with the same result both times. Only lazy-mcp varied, by 54 tokens; the table shows its average.
+- Tiny Gear Lazyloader ran with its default settings. cc-delay-no-more postpones nothing until you set it up, so we had it postpone everything except the tools that ours loads by default.
+- mcp-tool-search and lazy-mcp are MCP proxies: they only change how MCP tools load, which Claude Code already postpones by itself. They also work with other apps, which this plugin doesn't.
+- This is our own test, and only of the first request. We didn't compare whole tasks, where the difference gets smaller as tools load, or how well Claude picks the right tool.
 
 ### Doesn't Claude Code already defer MCP tools?
 Yes, most of them, with tool search. This plugin also postpones built-in tools, MCP server instructions and skill descriptions, and lets you choose the exceptions.
