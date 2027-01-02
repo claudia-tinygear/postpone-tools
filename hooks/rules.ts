@@ -72,7 +72,7 @@ export const trimSkills = (list: string, loaded: Loaded) => {
   })
   if (names.length > 0)
     kept.push(
-      `- Postponed skills, by name only; use the Skill tool when a task clearly needs one: ${names.join(', ')}`,
+      `- Postponed skills, names only; call Skill when a task clearly needs one: ${names.join(', ')}`,
     )
 
   return { text: kept.join('\n'), skills }
@@ -83,7 +83,30 @@ export const trimAgents = (list: string) => {
   const names = [...list.matchAll(/^- ([^\s:]+(?::[^\s:]+)*): /gm)].map(([, name]) => name)
   if (names.length === 0) return null
 
-  return `Agent types, by name only; loading Agent with ToolSearch describes them: ${names.join(', ')}`
+  return `Agent types, names only; load Agent with ToolSearch for what they do: ${names.join(', ')}`
+}
+
+// What is nearly always needed right after: a second search would cost another turn.
+const BROWSERS = ['mcp__Claude_Browser', 'mcp__claude-in-chrome']
+const PAGE = ['computer', 'get_page_text']
+const COMPANIONS = new Map([
+  ['WebSearch', ['WebFetch']],
+  ['EnterPlanMode', ['ExitPlanMode']],
+  ...BROWSERS.flatMap(server =>
+    ['navigate', 'preview_start'].map(
+      name => [`${server}__${name}`, PAGE.map(page => `${server}__${page}`)] as const,
+    ),
+  ),
+])
+
+/** A `select:` query with the companions of its tools added, if `isMissing`. */
+export const addCompanions = (query: string, isMissing: (name: string) => boolean) => {
+  const [, head = '', body = ''] = query.match(/^(\s*select:)(.*)$/is) ?? []
+  const asked = body.split(',').map(name => name.trim()).filter(Boolean)
+  const more = asked.flatMap(name => COMPANIONS.get(name) ?? [])
+  const add = [...new Set(more)].filter(name => !asked.includes(name) && isMissing(name))
+
+  return add.length > 0 ? head + [...asked, ...add].join(',') : query
 }
 
 /** The tool servers' instructions without the postponed servers', and those by server. */
@@ -112,7 +135,7 @@ const nameOf = (line: string) => line.split(': ')[0] ?? line
 export const listedIn = (list: string) =>
   (list.match(NAMES)?.[2] ?? '').split('\n').filter(Boolean).map(nameOf)
 
-const GROUPED = 'A line "mcp__server__: a, b" stands for mcp__server__a and mcp__server__b; always use full names.'
+const GROUPED = '"mcp__server__: a, b" means mcp__server__a and mcp__server__b; always use full names.'
 
 /** One line for each server with several tools, so its prefix is not repeated. */
 const groupNames = (lines: string[]) => {

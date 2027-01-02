@@ -12,6 +12,10 @@ Every tool, MCP server and skill you add puts text into Claude's context, needed
 | List of postponed names | Every name in full | Grouped by server, without repeats |
 | Agent types | Name and description listed | Only the name listed; descriptions load with the Agent tool |
 | Skills | Name and description listed | Only the name listed; all still run when typed |
+| Tool descriptions | In full | Shorter, for the largest tools of Claude Code and most of its desktop app |
+| Tools used together | One search each | Some load together: the browser's page tools, WebSearch with WebFetch, plan mode's enter and exit |
+
+The shorter descriptions are written by hand to keep every rule and limit. Each replaces only the exact text it was written for (Claude Code 2.1.358 and its desktop app): after an update, a changed description stays as it is. Descriptions of your own MCP tools and of parameters never change.
 
 New tools, servers and skills start postponed too.
 
@@ -40,16 +44,16 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 
 ## FAQ
 ### How many tokens does it save?
-That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example for version 1.1.0 in Claude Code 2.1.358 with Claude Opus 5.6, the default settings and only a few small MCP servers and skills added:
+That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example for version 1.2.0 in Claude Code 2.1.358 with Claude Opus 5.6, the default settings and only a few small MCP servers and skills added:
 
-| Tokens in the first request | Without (measured) | With 1.1.0 (estimated) | Saved |
+| Tokens in the first request | Without (measured) | With 1.2.0 (estimated) | Saved |
 |-|-|-|-|
-| Interactive session, with MCP servers | 32,966 | about 11,900 | **about 21,100 (64%)** |
-| Print mode (`claude -p`), with MCP servers | 22,152 | about 8,800 | **about 13,300 (60%)** |
-| Print mode, no MCP servers | 20,035 | about 7,700 | **about 12,300 (62%)** |
+| Interactive session, with MCP servers | 32,966 | about 11,500 | **about 21,500 (65%)** |
+| Print mode (`claude -p`), with MCP servers | 22,152 | about 8,400 | **about 13,800 (62%)** |
+| Print mode, no MCP servers | 20,035 | about 7,300 | **about 12,700 (64%)** |
 
 - Without: each figure comes from two or three new sessions with the same prompt, tools, MCP servers and skills, and they gave the same total. We left out one more session (20,381), because one of its MCP servers hadn't connected.
-- With: estimated from earlier measurements and the text length of captured requests.
+- With: estimated from earlier measurements and the text length of captured requests. 1.2.0 sends about 1,500 fewer characters in the first request than 1.1.0, roughly 400 tokens.
 - Many MCP tools save a little more, because their names are grouped by server.
 - The measured totals include tokens written to and read from the cache.
 - The saving shrinks as Claude loads what a task needs. The Agent tool and the descriptions of agent types are the largest part to come back.
@@ -65,7 +69,7 @@ Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the
 
 ## What it reads and writes
 - Reads: the names of your tools, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
-- Changes: what Claude sees of them, as described above. For each tool, its `tool.describe` hook only switches whether the tool is postponed (`isDeferred`); it never changes the description. Other hooks shorten the lists of postponed tools and skills and the MCP server instructions, and add those instructions back once ToolSearch loads the server's first tool.
+- Changes: what Claude sees of them, as described above. For each tool, its `tool.describe` hook switches whether the tool is postponed (`isDeferred`) and puts in the shorter description from `hooks/short.ts`, if there is one. When Claude loads a tool by name, a hook adds the tools used with it to that ToolSearch query. Other hooks shorten the lists of postponed tools and skills and the MCP server instructions, and add those instructions back once ToolSearch loads the server's first tool.
 - Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store of skill names, server instructions and the latest list of agent types, on your computer.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.
 

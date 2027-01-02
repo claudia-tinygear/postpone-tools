@@ -1,8 +1,8 @@
 {
   "name": "postpone-tools",
   "displayName": "Postpone Tools & Skills",
-  "version": "1.1.0",
-  "description": "Save tokens in Claude Code: load tools, MCP servers and skills only when needed, and free up your context window. You choose what always loads.",
+  "version": "1.2.0",
+  "description": "Save tokens in Claude Code: tools, MCP servers and skills load only when needed, with shorter descriptions. You choose what always loads.",
   "author": {
     "name": "Tiny Gear Co."
   },

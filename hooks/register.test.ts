@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { fillLists, fixNames, loadedOf } from './rules'
+import { addCompanions, fillLists, fixNames, loadedOf } from './rules'
+import { shorten } from './short'
 
 const LIST = [
   'The following skills are available for use with the Skill tool:',
@@ -174,4 +175,71 @@ test('a preloaded Agent keeps its list', { options: { preload_tools: 'Agent' } }
   beneath(on)
   const list = 'Available agent types for the Agent tool:\n- Explore: Searches files.'
   expect((await attach($, 'agent_listing_delta', list)).text).toBe(list)
+})
+
+const SEARCH = [
+  'Fetches full schema definitions for deferred tools so they can be called.',
+  '',
+  'Deferred tools appear by name in a message from the system. Until fetched, only the name is known — there is no parameter schema, so the tool cannot be invoked. This tool takes a query, matches it against the deferred tool list, and returns the matched tools\' complete JSONSchema definitions inside a <functions> block. Once a tool\'s schema appears in that result, it is callable exactly like any tool defined at the top of the prompt.',
+  '',
+  'Result format: each matched tool appears as one <function>{"description": "...", "name": "...", "parameters": {...}}</function> line inside the <functions> block — the same encoding as the tool list at the top of this prompt.',
+  '',
+  'Query forms:',
+  '- "select:Read,Edit,Grep" — fetch these exact tools by name',
+  '- "notebook jupyter" — keyword search, up to max_results best matches',
+  '- "+slack send" — require "slack" in the name, rank by remaining terms',
+].join('\n')
+
+test('ToolSearch gets a shorter description that keeps its query syntax', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const told = await describe($, 'ToolSearch', { description: SEARCH })
+
+  expect(told.description.length).toBeLessThan(SEARCH.length)
+  for (const part of ['select:Read,Edit,Grep', 'notebook jupyter', '+slack send', 'max_results', 'cannot be called'])
+    expect(told.description).toContain(part)
+  expect(told.isDeferred).not.toBe(true)
+})
+
+test('a shorter description leaves a tool postponed', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const description = '- Results are returned using cat -n format, with line numbers starting at 1'
+  const told = await describe($, 'Read', { description })
+
+  expect(told).toEqual({ description: '- Results are in cat -n format, lines from 1', isDeferred: true })
+})
+
+test('a description that differs from the one we know stays as it is', () => {
+  for (const other of [`${SEARCH}\n- Never do this.`, `New: ${SEARCH}`, SEARCH.slice(0, -1), ''])
+    expect(shorten('ToolSearch', other)).toBe(other)
+  expect(shorten('mcp__fake__one', SEARCH)).toBe(SEARCH)
+  expect(shorten('constructor', SEARCH)).toBe(SEARCH)
+  // Only the sentence we know changes.
+  expect(shorten('Bash', 'New rule.\n- Interactive flags (`-i`, e.g. `git rebase -i`, `git add -i`) are not supported in this environment.\nLast.'))
+    .toBe('New rule.\n- No interactive flags (`git rebase -i`, `git add -i`).\nLast.')
+})
+
+test('companions are added to a select query only, once and if missing', () => {
+  const any = () => true
+  const page = 'mcp__Claude_Browser__computer,mcp__Claude_Browser__get_page_text'
+  expect(addCompanions('select:WebSearch', any)).toBe('select:WebSearch,WebFetch')
+  expect(addCompanions('select:WebFetch, WebSearch', any)).toBe('select:WebFetch, WebSearch')
+  expect(addCompanions('select:mcp__Claude_Browser__navigate,mcp__Claude_Browser__preview_start', any))
+    .toBe(`select:mcp__Claude_Browser__navigate,mcp__Claude_Browser__preview_start,${page}`)
+  expect(addCompanions('select:WebSearch', () => false)).toBe('select:WebSearch')
+  for (const query of ['WebSearch', '+web search', 'select:Read', 'select:']) expect(addCompanions(query, any)).toBe(query)
+})
+
+test('ToolSearch loads companions that exist, and not again', async ($, on) => {
+  const queries: string[] = []
+  const names = ['WebSearch', 'WebFetch', 'EnterPlanMode']
+  on('tool.list', () => ({ value: names.map(name => ({ name, description: 'd', mcp: false })) }) as any)
+  on('tool.call', { tool: 'ToolSearch' }, async (_: unknown, e: any) => {
+    queries.push(e.query)
+    return { result: { matches: e.query.replace('select:', '').split(',') } } as any
+  })
+  mock.store(on, {})
+  for (const query of ['select:EnterPlanMode', 'select:WebSearch', 'select:WebSearch'])
+    await ($ as any).tool.call({ tool: 'ToolSearch', query })
+
+  expect(queries).toEqual(['select:EnterPlanMode', 'select:WebSearch,WebFetch', 'select:WebSearch'])
 })

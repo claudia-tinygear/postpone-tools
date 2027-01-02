@@ -2,6 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Loaded } from './rules'
 import {
+  addCompanions,
   fillLists,
   fixNames,
   idOf,
@@ -13,6 +14,7 @@ import {
   trimInstructions,
   trimSkills,
 } from './rules'
+import { shorten } from './short'
 
 async function loadSkills($: EngineInterface): Promise<string[]> {
   const kept = await $.store.get('skills').catch(() => undefined)
@@ -54,6 +56,8 @@ export const register: Register = (on, options) => {
   const given = new Set<string>()
   // The agent lists cut down to names, by who was to get them.
   const agents = new Map<string, string>()
+  // The tools ToolSearch has loaded, by who asked.
+  const found = new Set<string>()
   let announced = false
   // The first list as Claude Code wrote it, and the names this plugin added to it.
   let listed = new Set<string>()
@@ -62,6 +66,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     // Also runs after a save, which reloads the plugin.
     announced = false
+    found.clear()
     await refresh($, loaded).catch(() => undefined)
 
     return next(e)
@@ -96,7 +101,8 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('tool.describe', async ($, e, next) => {
-    const told = await next(e)
+    const own = await next(e)
+    const told = { ...own, description: shorten(e.tool, own.description) }
     if (!isLoaded(loaded, idOf(e.tool))) return { ...told, isDeferred: true }
 
     return e.isDeferred && !isLocked(e.tool) ? { ...told, isDeferred: false } : told
@@ -141,8 +147,15 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('tool.call', { tool: 'ToolSearch' }, async ($, e, next) => {
-    const ran = await next(e)
+    const names = new Set((await $.tool.list().catch(() => [])).map(({ name }) => name))
+    const query = addCompanions(
+      e.query,
+      name =>
+        names.has(name) && !isLoaded(loaded, idOf(name)) && !found.has(`${e.agentId} ${name}`),
+    )
+    const ran = await next({ ...e, query })
     if (ran.deny !== undefined || ran.isError) return ran
+    for (const name of ran.result.matches) found.add(`${e.agentId} ${name}`)
     const instructions = await loadInstructions($)
     const stored = await $.store.get('agents').catch(() => undefined)
     const kept = typeof stored === 'string' ? stored : undefined
