@@ -63,12 +63,14 @@ export const fillLists = (manifest: string, loaded: Loaded, ids: string[], seen?
     const { setting, prefix } = section
     const field = userConfig[setting]
     const [list = ''] = String(field.description ?? '').replace(HEADER, '').split(NOTE)
-    const before = seen ? [] : namesIn(list)
     const found = ids.filter(id => sectionOf(id) === section).map(id => id.slice(prefix.length))
+    // A session without a skill list says nothing about skills: theirs stays as it was.
+    const isNew = seen && (setting !== 'preload_skills' || found.length > 0)
+    const before = isNew ? [] : namesIn(list)
     const postponed = [...new Set([...before, ...found])]
       .filter(name => name !== NOBODY && !isLoaded(loaded, prefix + name))
       .sort((a, b) => a.localeCompare(b))
-    const missing = seen
+    const missing = isNew
       ? namesIn(seen.options[setting]).filter(name => !names.has(low(prefix + name)))
       : []
     const notes = [

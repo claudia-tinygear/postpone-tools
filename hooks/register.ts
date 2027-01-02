@@ -19,15 +19,9 @@ import {
 } from './rules'
 import { hasShort, shorten } from './short'
 
-async function loadSkills($: EngineInterface): Promise<string[]> {
-  const kept = await $.store.get('skills').catch(() => undefined)
-
-  return Array.isArray(kept) ? kept.filter(one => typeof one === 'string') : []
-}
-
 // What was held back is kept by project: a resumed or forked session has only the store.
 type Held = { agents?: string; instructions?: Record<string, string> }
-const PROJECTS = 20
+const PROJECTS = 10
 
 async function recall($: EngineInterface): Promise<Held> {
   const held = await $.store.get(`project:${await $.session.root()}`)
@@ -76,7 +70,7 @@ async function refresh(
 ) {
   if (!isInstalled($.plugin.root)) return
   const tools = (await $.tool.list()).map(({ name }) => name)
-  const skills = (seen?.skills.length ? seen.skills : await loadSkills($)).map(name => `skill:${name}`)
+  const skills = (seen?.skills ?? []).map(name => `skill:${name}`)
   const ids = [...new Set(tools.map(idOf)), ...skills]
   const path = `${$.plugin.root}/.claude-plugin/plugin.json`
   const before = await $.fs.read(path)
@@ -117,8 +111,8 @@ export const register: Register = (on, options) => {
     // Also runs after a save, which reloads the plugin.
     announced = false
     found.clear()
-    // Kept by 1.2 and earlier, for all projects together.
-    for (const old of ['agents', 'instructions']) await $.store.delete(old).catch(() => undefined)
+    // Kept by earlier versions, for all projects together.
+    for (const old of ['agents', 'instructions', 'skills']) await $.store.delete(old).catch(() => undefined)
     await refresh($, loaded).catch(() => undefined)
 
     return next(e)
@@ -179,9 +173,6 @@ export const register: Register = (on, options) => {
   on('prompt.attachment', { type: 'skill_listing' }, async ($, e, next) => {
     const { text, skills } = trimSkills(e.text, loaded, await listCommands($), hint)
     for (const name of skills) seenSkills.add(name)
-    const before = await loadSkills($)
-    const all = [...new Set([...before, ...skills])].sort()
-    if (all.length > before.length) await $.store.set('skills', all).catch(() => undefined)
 
     return next({ ...e, text })
   })

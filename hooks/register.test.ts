@@ -25,9 +25,13 @@ const MANIFEST = JSON.stringify({
   },
 })
 
-const beneath = (on: any) => {
-  mock.store(on, {})
-  on('session.root', () => ({ value: '/project' }) as any)
+const beneath = (on: any, kept?: Map<string, unknown>, root = () => '/project') => {
+  if (kept) {
+    on('store.get', (_: unknown, e: any) => ({ value: kept.get(e.key) }) as any)
+    on('store.set', (_: unknown, e: any) => (kept.set(e.key, e.value), { value: undefined }) as any)
+    on('store.delete', (_: unknown, e: any) => (kept.delete(e.key), { value: undefined }) as any)
+  } else mock.store(on, {})
+  on('session.root', () => ({ value: root() }) as any)
   on('tool.describe', (_: unknown, e: any) => ({
     description: e.description,
     ...(e.isDeferred && { isDeferred: true }),
@@ -321,4 +325,28 @@ test('after /clear the agent list is short again', { options: SAVED }, async ($,
   expect((await attach($, type, list)).text).toBe(list)
   await ($ as any).session.end({ reason: 'clear', sessionId: 's' })
   expect((await attach($, type, list)).text).toBe('Agent types: Explore')
+})
+
+test('a session without a skill list leaves the skills in Settings', () => {
+  const options = { preload_skills: 'kat' }
+  const text = fillLists(MANIFEST, loadedOf(options), ['Edit'], { options, names: ['Edit'], note: '' })
+  const { preload_tools, preload_skills } = JSON.parse(text).userConfig
+  expect(preload_tools.description).toBe('POSTPONED: Edit')
+  expect(preload_skills.description).toBe('POSTPONED: claude-api')
+})
+
+test('only the 10 latest projects are kept, and no skill names', { options: SAVED }, async ($, on) => {
+  const kept = new Map<string, unknown>([['skills', ['old']]])
+  let root = ''
+  beneath(on, kept, () => root)
+  on('session.start', () => ({ cwd: '/p' }) as any)
+  await ($ as any).session.start({ source: 'startup', sessionId: 's', cwd: '/p' })
+  await attach($, 'skill_listing', LIST)
+  for (let i = 1; i <= 12; i++) {
+    root = `/p${i}`
+    await attach($, 'agent_listing_delta', 'Available agent types for the Agent tool:\n- Explore: Searches files.')
+  }
+  const projects = Array.from({ length: 10 }, (_, i) => `/p${i + 3}`)
+  expect([...kept.keys()].sort()).toEqual(['projects', ...projects.map(one => `project:${one}`)].sort())
+  expect(kept.get('projects')).toEqual(projects)
 })
