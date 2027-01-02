@@ -152,3 +152,26 @@ test('tools of one server share a line when that is shorter', () => {
   expect(text).toContain('\nWebSearch\nmcp__long_server_name__: get, list, create, update, remove, search\nmcp__other__one\nmcp__other__two: Use it late.')
   expect(text).toContain('always use full names')
 })
+
+test('agent types keep only their names until Agent loads', { options: SAVED }, async ($, on) => {
+  on('tool.call', { tool: 'ToolSearch' }, async () => ({ result: { matches: ['Agent'] } }) as any)
+  beneath(on)
+  const type = 'agent_listing_delta'
+  const list = 'Available agent types for the Agent tool:\n- Explore: Searches files. (Tools: Read)\n- kit:helper: Helps.'
+  const more = 'New agent types:\n- late: Came later.'
+  const search = async () => (await ($ as any).tool.call({ tool: 'ToolSearch', query: 'q' })).context
+  const { text } = await attach($, type, list)
+
+  expect(text).toContain('Explore, kit:helper')
+  expect(text).not.toContain('Searches files')
+  expect((await attach($, type, more)).text).toContain('late')
+  expect(await search()).toEqual([`${list}\n\n${more}`])
+  expect(await search()).toBe(undefined)
+  expect((await attach($, type, list)).text).toBe(list)
+})
+
+test('a preloaded Agent keeps its list', { options: { preload_tools: 'Agent' } }, async ($, on) => {
+  beneath(on)
+  const list = 'Available agent types for the Agent tool:\n- Explore: Searches files.'
+  expect((await attach($, 'agent_listing_delta', list)).text).toBe(list)
+})

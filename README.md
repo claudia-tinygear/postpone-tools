@@ -10,6 +10,7 @@ Every tool, MCP server and skill you add puts text into Claude's context, needed
 | MCP tools | Most wait for ToolSearch, some always load | All wait, unless you choose otherwise |
 | MCP server instructions | Load at the start | Load with the server's first tool |
 | List of postponed names | Every name in full | Grouped by server, without repeats |
+| Agent types | Name and description listed | Only the name listed; descriptions load with the Agent tool |
 | Skills | Name and description listed | Only the name listed; all still run when typed |
 
 New tools, servers and skills start postponed too.
@@ -61,9 +62,9 @@ Yes, most of them, with tool search. This plugin also postpones built-in tools, 
 Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the first time. Claude picks a postponed skill by its name alone, so preload the skills it should recognise by their description.
 
 ## What it reads and writes
-- Reads: the names of your tools, the skill list and the MCP server instructions given to Claude, and its own settings.
+- Reads: the names of your tools, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
 - Changes: what Claude sees of them, as described above. For each tool, its `tool.describe` hook only switches whether the tool is postponed (`isDeferred`); it never changes the description. Other hooks shorten the lists of postponed tools and skills and the MCP server instructions, and add those instructions back once ToolSearch loads the server's first tool.
-- Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store of skill names and server instructions.
+- Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store of skill names, server instructions and the latest list of agent types, on your computer.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.
 
 ## Development

@@ -78,6 +78,14 @@ export const trimSkills = (list: string, loaded: Loaded) => {
   return { text: kept.join('\n'), skills }
 }
 
+/** The agent list cut down to names, or null if it holds none. */
+export const trimAgents = (list: string) => {
+  const names = [...list.matchAll(/^- ([^\s:]+(?::[^\s:]+)*): /gm)].map(([, name]) => name)
+  if (names.length === 0) return null
+
+  return `Agent types, by name only; loading Agent with ToolSearch describes them: ${names.join(', ')}`
+}
+
 /** The tool servers' instructions without the postponed servers', and those by server. */
 export const trimInstructions = (list: string, loaded: Loaded, servers: string[]) => {
   const cut: Record<string, string> = {}

@@ -9,6 +9,7 @@ import {
   isLocked,
   listedIn,
   loadedOf,
+  trimAgents,
   trimInstructions,
   trimSkills,
 } from './rules'
@@ -51,6 +52,8 @@ export const register: Register = (on, options) => {
   const loaded = loadedOf(options)
   // Whose instructions Claude, or a subagent, has been given since they were cut.
   const given = new Set<string>()
+  // The agent lists cut down to names, by who was to get them.
+  const agents = new Map<string, string>()
   let announced = false
   // The first list as Claude Code wrote it, and the names this plugin added to it.
   let listed = new Set<string>()
@@ -108,6 +111,22 @@ export const register: Register = (on, options) => {
     return next({ ...e, text })
   })
 
+  // The descriptions of agent types wait until ToolSearch loads Agent. Once loaded it
+  // stays so, also after compaction: from then on the list is left whole.
+  on('prompt.attachment', { type: 'agent_listing_delta' }, async ($, e, next) => {
+    const who = `${e.agentId}`
+    const text = trimAgents(e.text)
+    if (text === null || isLoaded(loaded, 'Agent') || given.has(`${who} Agent`)) return next(e)
+    const before = agents.get(who)
+    const isWhole = !before || e.text.startsWith('Available agent types')
+    const all = isWhole ? e.text : `${before}\n\n${e.text}`
+    // Kept for a resumed session, which has only the store. Not kept means not cut.
+    await $.store.set('agents', all)
+    agents.set(who, all)
+
+    return next({ ...e, text })
+  }).catch(($, e, next) => next(e))
+
   // A postponed server's instructions wait until ToolSearch loads one of its tools.
   on('prompt.attachment', { type: 'mcp_instructions_delta' }, async ($, e, next) => {
     const servers = await listIds($)
@@ -125,10 +144,12 @@ export const register: Register = (on, options) => {
     const ran = await next(e)
     if (ran.deny !== undefined || ran.isError) return ran
     const instructions = await loadInstructions($)
+    const stored = await $.store.get('agents').catch(() => undefined)
+    const kept = typeof stored === 'string' ? stored : undefined
     const context: string[] = []
     for (const id of new Set(ran.result.matches.map(idOf))) {
       const key = `${e.agentId} ${id}`
-      const text = instructions[id]
+      const text = id === 'Agent' ? (agents.get(`${e.agentId}`) ?? kept) : instructions[id]
       if (!text || isLoaded(loaded, id) || given.has(key)) continue
       given.add(key)
       context.push(text)
