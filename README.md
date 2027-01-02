@@ -20,7 +20,9 @@ Paste this in Claude Code, then start a new session:
 /plugin install tinygear-lazyloader --marketplace claudia-tinygear/tinygear-lazyloader
 ```
 
-That's all: it works with the default settings. It is free to use, also at work, and [sends nothing over the network](#privacy-what-the-plugin-reads-and-writes).
+That's all: it works with the default settings and [sends nothing over the network](#privacy-what-the-plugin-reads-and-writes).
+
+Free for personal use. For use at work, [contact us](https://github.com/claudia-tinygear/tinygear-lazyloader/issues).
 
 ## What you get
 - **More room in the context window.** [Lazy loading reduces token usage](#how-it-reduces-claude-code-token-usage): Claude starts with the names of tools and a short hint for each skill and MCP server. The rest loads when it is needed.
@@ -161,4 +163,4 @@ It sends nothing over the network and never writes to your project.
 Try a change with `claude --plugin-dir .`, and run the tests with `claude plugin test`. The `POSTPONED:` lists only fill in an installed copy. Raise `version` in `.claude-plugin/plugin.json` with every release.
 
 ## License
-Free to use, also at work. See [LICENSE](LICENSE) for the terms.
+Free for personal use. For use at work, [contact us](https://github.com/claudia-tinygear/tinygear-lazyloader/issues). See [LICENSE](LICENSE) for the terms.
