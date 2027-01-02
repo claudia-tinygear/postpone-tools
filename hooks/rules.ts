@@ -231,12 +231,12 @@ const groupNames = (lines: string[]) => {
     const id = idOf(line)
     // A line that says when to use the tool stays whole.
     const isPlain = id !== line && line.startsWith(`${id}__`) && !line.includes(': ')
-    const key = isPlain ? `${id}__` : line
-    groups.set(key, [...(groups.get(key) ?? []), line])
+    const start = isPlain ? `${id}__` : line
+    groups.set(start, [...(groups.get(start) ?? []), line])
   }
-  const grouped = [...groups].map(([key, [first = key, ...rest]]) =>
+  const grouped = [...groups].map(([start, [first = start, ...rest]]) =>
     rest.length > 0
-      ? `${key}: ${[first, ...rest].map(name => name.slice(key.length)).join(', ')}`
+      ? `${start}: ${[first, ...rest].map(name => name.slice(start.length)).join(', ')}`
       : first,
   )
   const text = [GROUPED, ...grouped]
