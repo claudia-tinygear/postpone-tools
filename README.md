@@ -153,8 +153,13 @@ It sends nothing over the network and never writes to your project.
 <summary><b>Full list</b></summary>
 
 - Reads: the names of your tools, commands and MCP servers, the folder of your project, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
-- Changes: only what Claude sees of them. The `tool.describe` hook sets `isDeferred` and the shorter description from `hooks/short.ts`. Other hooks shorten the lists, hold back server instructions and agent descriptions until ToolSearch loads their tool, and add the tools used together to its query.
-- Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store on your computer, for resumed sessions: the server instructions and agent types of your 10 latest projects.
+- Changes what Claude sees:
+  - `tool.describe`, for all tools: sets `isDeferred` and, for the tools in `hooks/short.ts`, the shorter description.
+  - `prompt.attachment`, for four lists only (postponed tools, skills, agent types, MCP server instructions): shortens the list, or holds its text back until ToolSearch loads the tool it belongs to.
+- Changes tool input: only of ToolSearch. The `tool.call` hook adds the names of tools used together to its `query`, and the text held back to its result. The input of every other tool stays as it is.
+- Watches connections: the `mcp.connect` hook only notes the name of each MCP server that connects. It passes the connection on unchanged and makes none itself. No hook watches or changes network requests or processes.
+- Writes one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy, when a session starts and after each turn, if the lists changed. It only updates the lists and notes in the setting descriptions, which the Settings page shows. It never writes to a source folder or your project.
+- Writes a small store on your computer, for resumed sessions: the folder, server instructions and agent types of your 10 latest projects.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.
 
 </details>

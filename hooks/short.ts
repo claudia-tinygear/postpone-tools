@@ -73,7 +73,7 @@ const SHORT: Readonly<Record<string, Short>> = {
     '',
     'Script:',
     '- Every pipe stage must flush per line: `grep --line-buffered`, `awk` with `fflush()`; never `| head -N`.',
-    '- Poll loops: survive failures (`curl ... || true`); interval 30s+ for remote APIs, 0.5-1s locally; emit only what is new.',
+    '- Poll loops: survive failures (`check || true`); interval 30s+ for remote APIs, 0.5-1s locally; emit only what is new.',
     '- Only stdout makes events; stderr goes to the output file (readable via Read). Merge with `2>&1` for a command you run directly.',
     '- Specific `description`: it is in every notification.',
     '',

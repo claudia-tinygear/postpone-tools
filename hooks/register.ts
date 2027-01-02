@@ -72,10 +72,9 @@ async function refresh(
   const tools = (await $.tool.list()).map(({ name }) => name)
   const skills = (seen?.skills ?? []).map(name => `skill:${name}`)
   const ids = [...new Set(tools.map(idOf)), ...skills]
-  const path = `${$.plugin.root}/.claude-plugin/plugin.json`
-  const before = await $.fs.read(path)
+  const before = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`)
   const text = fillLists(before, loaded, ids, seen && { ...seen, names: [...tools, ...ids] })
-  if (text !== before) await $.fs.write(path, text)
+  if (text !== before) await $.fs.write(`${$.plugin.root}/.claude-plugin/plugin.json`, text)
 }
 
 export const register: Register = (on, options) => {
@@ -130,7 +129,7 @@ export const register: Register = (on, options) => {
     connected.add(serverIdOf(e.server))
 
     return next(e)
-  })
+  }).catch(($, e, next) => next(e))
 
   on('turn.complete', async ($, e, next) => {
     const fits = [...shortened.values()].filter(Boolean).length
