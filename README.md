@@ -1,10 +1,60 @@
 # Tiny Gear Lazyloader: save tokens in Claude Code
-> ### ⚡ 45% fewer tokens in your first request
-> **More than twice the saving of the next best of the 3 similar projects we tested: 45% against 20%, 11% and 11%.** That comes on top of what Claude Code already saves by itself. [See the comparison →](#how-does-it-compare-with-similar-projects)
 
-**Reduce Claude Code token usage and free up your context window.** Every tool, MCP server and skill you add puts text into Claude's context, needed or not. Tiny Gear Lazyloader adds lazy loading: at the start, Claude gets only the names of built-in tools, MCP tools and agent types, and a short hint for each skill and MCP server. A tool's description and parameters load when Claude looks it up with ToolSearch, and a skill's content when it runs. The plugin also shortens the longest tool descriptions. It removes no tool or skill, and you choose what always loads.
+**A Claude Code plugin that lazy-loads tools, MCP servers and skills, so they stop filling your context window before you start.**
 
-## How it reduces context usage
+> <div align="center">
+>
+> ## ⚡ 45% fewer tokens in the first request
+> From 23,269 to 12,892 in our own test with four MCP servers, on top of what Claude Code already saves by itself. [Compare Claude Code token savers](#how-does-it-compare-with-similar-projects)
+>
+> </div>
+
+[Install](#install-the-claude-code-plugin) · [Token savings compared](#how-does-it-compare-with-similar-projects) · [How lazy loading works](#how-it-reduces-claude-code-token-usage) · [Settings](#settings-choose-what-always-loads) · [FAQ](#faq) · [Privacy](#privacy-what-the-plugin-reads-and-writes)
+
+## Install the Claude Code plugin
+Paste this in Claude Code, then start a new session:
+
+```
+/plugin install tinygear-lazyloader --marketplace claudia-tinygear/tinygear-lazyloader
+```
+
+That's all: it works with the default settings. It is free to use, also at work, and [sends nothing over the network](#privacy-what-the-plugin-reads-and-writes).
+
+## What you get
+- **More room in the context window.** [Lazy loading reduces token usage](#how-it-reduces-claude-code-token-usage): Claude starts with the names of tools and a short hint for each skill and MCP server. The rest loads when it is needed.
+- **Nothing removed.** Claude can still use every tool and skill, and you can still type every skill.
+- **Your choice.** [Choose which tools, MCP servers and skills always load](#settings-choose-what-always-loads).
+- **More than MCP.** [Claude Code already defers most MCP tools](#doesnt-claude-code-already-defer-mcp-tools). This plugin also postpones built-in tools, skill descriptions, agent descriptions and MCP server instructions.
+
+## How does it compare with similar projects?
+We measured the first request of a new session with each of them, on 2 January 2027:
+
+| Setup | Tokens in the first request | Saved compared with Claude Code alone |
+|-|-|-|
+| **Tiny Gear Lazyloader 1.3.1** | **12,892** | **45%** |
+| [cc-delay-no-more](https://github.com/ruihe774/cc-delay-no-more) (`135b288`) | 18,696 | 20% |
+| [mcp-tool-search](https://github.com/KGT24k/mcp-tool-search) 1.4.0 (`cda34dc`) | 20,726 | 11% |
+| [lazy-mcp](https://github.com/voicetreelab/lazy-mcp) (`44abd4d`) | 20,755 | 11% |
+| Claude Code alone, with its own tool search | 23,269 | |
+| Claude Code with tool search off, everything loaded | 56,830 | |
+
+<details>
+<summary><b>How we tested</b></summary>
+
+- Same for all: Claude Code 2.1.358 in print mode, Claude Opus 5.6, one short prompt, and four MCP servers with 69 tools: filesystem, memory, everything and github. Our own instruction files and other plugins were active in every run.
+- Two runs each, with the same result both times. Only lazy-mcp varied, by 54 tokens; the table shows its average.
+- Tiny Gear Lazyloader ran with its default settings. cc-delay-no-more postpones nothing until you set it up, so we had it postpone everything except the tools that ours loads by default.
+- mcp-tool-search and lazy-mcp are MCP proxies: they only change how MCP tools load, which Claude Code already postpones by itself. They also work with other apps, which this plugin doesn't.
+- This is our own test, and only of the first request. We didn't compare whole tasks, where the difference gets smaller as tools load, or how well Claude picks the right tool.
+
+</details>
+
+## How it reduces Claude Code token usage
+Every tool, MCP server and skill you add puts text into Claude's context, needed or not. With lazy loading, a tool's description and parameters load when Claude looks it up with ToolSearch, and a skill's content when it runs. The plugin also shortens the longest tool descriptions.
+
+<details>
+<summary><b>What changes, part by part</b></summary>
+
 | | Without the plugin | With the plugin |
 |-|-|-|
 | Built-in tools | Many load in full at the start | Claude sees the name and loads the rest with ToolSearch |
@@ -20,11 +70,7 @@ The shorter descriptions are written by hand to keep every rule and limit. Each 
 
 New tools, servers and skills start postponed too.
 
-## Install the Claude Code plugin
-In Claude Code:
-```
-/plugin install tinygear-lazyloader --marketplace claudia-tinygear/tinygear-lazyloader
-```
+</details>
 
 ## Settings: choose what always loads
 In the Claude app: Plugins, Tiny Gear Lazyloader, Settings. In the terminal: `/plugin configure tinygear-lazyloader@tinygear`.
@@ -37,6 +83,9 @@ In the Claude app: Plugins, Tiny Gear Lazyloader, Settings. In the terminal: `/p
 
 **Hint Length** (default 60): how many characters Claude sees of the description of each postponed skill and server. 0 leaves only skill names, which saves the most; a longer hint helps Claude pick the right one.
 
+<details>
+<summary><b>More about the settings</b></summary>
+
 - Type names separated by commas, in any case. Below each setting, `POSTPONED:` lists the rest.
 - Changes apply to new sessions. Reopen the page to see the new lists.
 - The lists show your latest session. They fill in when it starts and are made anew after each turn.
@@ -46,6 +95,8 @@ In the Claude app: Plugins, Tiny Gear Lazyloader, Settings. In the terminal: `/p
 - Keep Bash and Read loaded: Claude needs them in nearly every session.
 - Agent is postponed since it is the largest of the common tools. If you use subagents in most sessions, add it to Preload Tool.
 - ToolSearch and the tools that end a run always load.
+
+</details>
 
 ## FAQ
 ### How many tokens does it save?
@@ -62,6 +113,9 @@ That depends on your tools, MCP servers and skills: the more you have, the more 
 - The saving shrinks as Claude loads what a task needs. The Agent tool and the descriptions of agent types are the largest part to come back.
 - Your bill or usage limit drops by a smaller share: later requests mostly reread the context from the cache, which costs less.
 
+<details>
+<summary><b>Measure it yourself</b></summary>
+
 To measure your own, run both commands in the same folder, in a terminal where you are logged in to Claude Code.
 
 Without the plugin:
@@ -74,38 +128,35 @@ claude -p 'Reply with: ok' --output-format json --no-session-persistence --setti
 ```
 Each starts a new session with one short prompt and shows three numbers. Add them up: that is the first request. The difference between the two totals is what the plugin saves. Your settings don't change. Don't compare with `/context`: it counts skills and server instructions as if they were not shortened.
 
-### How does it compare with similar projects?
-We measured the first request of a new session with each of them, on 2 January 2027:
-
-| Setup | Tokens in the first request | Saved compared with Claude Code alone |
-|-|-|-|
-| **Tiny Gear Lazyloader 1.3.1** | **12,892** | **45%** |
-| [cc-delay-no-more](https://github.com/ruihe774/cc-delay-no-more) (`135b288`) | 18,696 | 20% |
-| [mcp-tool-search](https://github.com/KGT24k/mcp-tool-search) 1.4.0 (`cda34dc`) | 20,726 | 11% |
-| [lazy-mcp](https://github.com/voicetreelab/lazy-mcp) (`44abd4d`) | 20,755 | 11% |
-| Claude Code alone, with its own tool search | 23,269 | |
-| Claude Code with tool search off, everything loaded | 56,830 | |
-
-- Same for all: Claude Code 2.1.358 in print mode, Claude Opus 5.6, one short prompt, and four MCP servers with 69 tools: filesystem, memory, everything and github. Our own instruction files and other plugins were active in every run.
-- Two runs each, with the same result both times. Only lazy-mcp varied, by 54 tokens; the table shows its average.
-- Tiny Gear Lazyloader ran with its default settings. cc-delay-no-more postpones nothing until you set it up, so we had it postpone everything except the tools that ours loads by default.
-- mcp-tool-search and lazy-mcp are MCP proxies: they only change how MCP tools load, which Claude Code already postpones by itself. They also work with other apps, which this plugin doesn't.
-- This is our own test, and only of the first request. We didn't compare whole tasks, where the difference gets smaller as tools load, or how well Claude picks the right tool.
+</details>
 
 ### Doesn't Claude Code already defer MCP tools?
 Yes, most of them, with tool search. This plugin also postpones built-in tools, MCP server instructions and skill descriptions, and lets you choose the exceptions.
 
 ### Can Claude still use a postponed tool or skill?
-Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the first time. Claude picks a postponed skill by its name and hint, so preload the skills it should recognise by their full description.
+Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the first time. Claude picks a postponed skill by its name and hint, so [preload the skills](#settings-choose-what-always-loads) it should recognise by their full description.
 
-## What it reads and writes
+### How do I turn it off or remove it?
+Turn it off with `/plugin disable tinygear-lazyloader@tinygear`, or remove it with `/plugin uninstall tinygear-lazyloader@tinygear`. New sessions then load everything as before.
+
+### Something doesn't work. Where can I report it?
+[Open an issue](https://github.com/claudia-tinygear/tinygear-lazyloader/issues) with your Claude Code version and what you expected.
+
+## Privacy: what the plugin reads and writes
+It sends nothing over the network and never writes to your project.
+
+<details>
+<summary><b>Full list</b></summary>
+
 - Reads: the names of your tools, commands and MCP servers, the folder of your project, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
 - Changes: only what Claude sees of them. The `tool.describe` hook sets `isDeferred` and the shorter description from `hooks/short.ts`. Other hooks shorten the lists, hold back server instructions and agent descriptions until ToolSearch loads their tool, and add the tools used together to its query.
 - Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store on your computer, for resumed sessions: the server instructions and agent types of your 10 latest projects.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.
 
+</details>
+
 ## Development
 Try a change with `claude --plugin-dir .`, and run the tests with `claude plugin test`. The `POSTPONED:` lists only fill in an installed copy. Raise `version` in `.claude-plugin/plugin.json` with every release.
 
 ## License
-See [LICENSE](LICENSE).
+Free to use, also at work. See [LICENSE](LICENSE) for the terms.
