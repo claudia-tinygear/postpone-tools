@@ -2,22 +2,19 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Loaded, Options } from './rules'
 import {
-  addCompanions,
   fillLists,
-  fixNames,
   idOf,
   isInUse,
   isLoaded,
   isLocked,
   isToolLoaded,
-  listedIn,
   loadedOf,
   serverIdOf,
   trimAgents,
   trimInstructions,
   trimSkills,
 } from './rules'
-import { hasShort, shorten } from './short'
+import { addCompanions, fixNames, hasHandHint, hasShort, listedIn, shorten, withMoved, withoutMoved } from './tools'
 
 // What was held back is kept by project: a resumed or forked session has only the store.
 type Held = { agents?: string; instructions?: Record<string, string> }
@@ -153,7 +150,7 @@ export const register: Register = (on, options) => {
     // Claude Code lists the added names itself in the next message: once is enough.
     // A list that repeats the first one is a new start, after compaction: it stays whole.
     const isRepeat = !isFirst && !e.agentId && !names.some(name => listed.has(name))
-    const text = fixNames(e.text, loaded, add, isRepeat ? added : undefined)
+    const text = fixNames(e.text, loaded, add, isRepeat ? added : undefined, hint > 0)
     if (!isFirst && !e.agentId) added = new Set()
 
     return text === null ? { text } : next({ ...e, text })
@@ -161,12 +158,26 @@ export const register: Register = (on, options) => {
 
   on('tool.describe', async ($, e, next) => {
     const own = await next(e)
-    const told = { ...own, description: shorten(e.tool, own.description) }
-    if (hasShort(e.tool)) shortened.set(e.tool, told.description !== own.description)
+    const short = shorten(e.tool, own.description)
+    const told = { ...own, description: withMoved(e.tool, short) }
+    if (hasShort(e.tool)) shortened.set(e.tool, short !== own.description)
     if (!isToolLoaded(loaded, e.tool)) return { ...told, isDeferred: true }
 
     return e.isDeferred && !isLocked(e.tool) ? { ...told, isDeferred: false } : told
   })
+
+  // What the system prompt says about one tool goes with that tool.
+  on('prompt.compose', async ($, e, next) => {
+    const { sections } = await next(e)
+
+    return {
+      sections: sections.flatMap(section => {
+        const text = withoutMoved(section.text, e.tools)
+
+        return text === null ? [] : [{ ...section, text }]
+      }),
+    }
+  }).catch(($, e, next) => next(e))
 
   on('prompt.attachment', { type: 'skill_listing' }, async ($, e, next) => {
     const { text, skills } = trimSkills(e.text, loaded, await listCommands($), hint)
@@ -195,7 +206,7 @@ export const register: Register = (on, options) => {
   on('prompt.attachment', { type: 'mcp_instructions_delta' }, async ($, e, next) => {
     const servers = await listIds($)
     const connected = await listServers($).catch(() => new Set<string>())
-    const { text, cut } = trimInstructions(e.text, loaded, servers, connected, hint)
+    const { text, cut } = trimInstructions(e.text, loaded, servers, connected, hint, hasHandHint)
     const ids = Object.keys(cut)
     if (ids.length === 0) return next(e)
     // Not kept means not cut: Claude would never get them.

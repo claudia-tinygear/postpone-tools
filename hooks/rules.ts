@@ -157,29 +157,6 @@ export const trimAgents = (list: string) => {
   return `Agent types: ${names.join(', ')}${at < 0 ? '' : list.slice(at)}`
 }
 
-// What is nearly always needed right after: a second search would cost another turn.
-const BROWSERS = ['mcp__Claude_Browser', 'mcp__claude-in-chrome']
-const PAGE = ['computer', 'get_page_text']
-const COMPANIONS = new Map([
-  ['WebSearch', ['WebFetch']],
-  ['EnterPlanMode', ['ExitPlanMode']],
-  ...BROWSERS.flatMap(server =>
-    ['navigate', 'preview_start'].map(
-      name => [`${server}__${name}`, PAGE.map(page => `${server}__${page}`)] as const,
-    ),
-  ),
-])
-
-/** A `select:` query with the companions of its tools added, if `isMissing`. */
-export const addCompanions = (query: string, isMissing: (name: string) => boolean) => {
-  const [, head = '', body = ''] = query.match(/^(\s*select:)(.*)$/is) ?? []
-  const asked = body.split(',').map(name => name.trim()).filter(Boolean)
-  const more = asked.flatMap(name => COMPANIONS.get(name) ?? [])
-  const add = [...new Set(more)].filter(name => !asked.includes(name) && isMissing(name))
-
-  return add.length > 0 ? head + [...asked, ...add].join(',') : query
-}
-
 /**
  * The tool servers' instructions with the postponed servers' cut down to a hint, or
  * left out, and those by server. `servers` have tools. Of the others `connected`,
@@ -191,6 +168,7 @@ export const trimInstructions = (
   servers: string[],
   connected: ReadonlySet<string> = new Set(),
   hint = 0,
+  isHinted: (id: string) => boolean = () => false,
 ) => {
   const cut: Record<string, string> = {}
   const at = noticeAt(list)
@@ -204,7 +182,8 @@ export const trimInstructions = (
     if (!servers.includes(id) || isInUse(loaded, id)) return [part]
     const isFirst = !cut[id]
     cut[id] = isFirst ? part : `${cut[id]}\n${part}`
-    const short = isFirst ? hintOf(part.slice(heading.length), hint) : ''
+    // A hint written by hand is beside the server's name already.
+    const short = isFirst && !isHinted(id) ? hintOf(part.slice(heading.length), hint) : ''
 
     return short ? [`${heading}\n${short}`] : []
   })
@@ -212,65 +191,4 @@ export const trimInstructions = (
 
   // Only the introduction left: nothing to introduce.
   return { text: end.trim() || null, cut }
-}
-
-const NAMES = /(before calling them:\n)((?:[^\n]+(?:\n|$))+)/
-// A line is a name, or "name: when to use it".
-const nameOf = (line: string) => line.split(': ')[0] ?? line
-
-/** The names Claude Code lists. */
-export const listedIn = (list: string) =>
-  (list.match(NAMES)?.[2] ?? '').split('\n').filter(Boolean).map(nameOf)
-
-const GROUPED = '"mcp__server__: a, b" means mcp__server__a and mcp__server__b; always use full names.'
-
-/** One line for each server with several tools, so its prefix is not repeated. */
-const groupNames = (lines: string[]) => {
-  const groups = new Map<string, string[]>()
-  for (const line of lines) {
-    const id = idOf(line)
-    // A line that says when to use the tool stays whole.
-    const isPlain = id !== line && line.startsWith(`${id}__`) && !line.includes(': ')
-    const start = isPlain ? `${id}__` : line
-    groups.set(start, [...(groups.get(start) ?? []), line])
-  }
-  const grouped = [...groups].map(([start, [first = start, ...rest]]) =>
-    rest.length > 0
-      ? `${start}: ${[first, ...rest].map(name => name.slice(start.length)).join(', ')}`
-      : first,
-  )
-  const text = [GROUPED, ...grouped]
-
-  // A short list can be cheaper as it is.
-  return text.join('\n').length < lines.join('\n').length ? text : lines
-}
-
-/**
- * The list of postponed tool names without the loaded ones and those in `told`, and
- * with those of `add` it lacks.
- */
-export const fixNames = (
-  list: string,
-  loaded: Loaded,
-  add: string[],
-  told: ReadonlySet<string> = new Set(),
-) => {
-  const found = list.match(NAMES)
-  if (!found) return list
-  const [block = '', head = '', body = ''] = found
-  const isWaiting = (name: string) =>
-    !told.has(name) && (isLocked(name) || !isToolLoaded(loaded, name))
-  const before = body.split('\n').filter(Boolean)
-  const names = new Set(before.map(nameOf))
-  const lines = [
-    ...before.filter(line => isWaiting(nameOf(line))),
-    ...add.filter(name => !isToolLoaded(loaded, name) && !names.has(name)),
-  ]
-  const end = body.endsWith('\n') ? '\n' : ''
-  if (lines.length > 0) return list.replace(block, () => head + groupNames(lines).join('\n') + end)
-
-  // Nothing left to name: drop the list, and keep what else the message says.
-  const rest = list.slice((found.index ?? 0) + block.length).trim()
-
-  return rest || null
 }

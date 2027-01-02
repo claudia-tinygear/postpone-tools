@@ -68,6 +68,8 @@ Every tool, MCP server and skill you add puts text into Claude's context, needed
 | Agent types | Name and description listed | Only the name listed; descriptions load with the Agent tool |
 | Skills | Name and description listed | Name and a short hint listed; all still run when typed |
 | Tool descriptions | In full | Shorter, for the largest tools of Claude Code and most of its desktop app |
+| Names of postponed tools | Names alone | A few words on when to use them, where the name doesn't say it |
+| System prompt | Has advice about Bash and Skill, and notes on where Claude Code runs and on fast mode | The advice comes with the tool; the two notes are left out |
 | Tools used together | One search each | Some bring others along: opening a browser page brings the tools to read and use it, WebSearch brings WebFetch, entering plan mode brings leaving it |
 
 The shorter descriptions are written by hand to keep every rule and limit. Each replaces only the exact text it was written for (Claude Code 2.1.358 and its desktop app): after an update, a changed description stays as it is. Descriptions of your own MCP tools and of parameters never change.
@@ -85,7 +87,7 @@ In the Claude app: Plugins, Tiny Gear Lazyloader, Settings. In the terminal: `/p
 | Preload Server | MCP servers | None |
 | Preload Skill | Skills | None |
 
-**Hint Length** (default 60): how many characters Claude sees of the description of each postponed skill and server. 0 leaves only skill names, which saves the most; a longer hint helps Claude pick the right one.
+**Hint Length** (default 60): how many characters Claude sees of the description of each postponed skill and server. Hints we wrote by hand for tools are shown whole. 0 turns off all hints and leaves only skill names, which saves the most; a longer hint helps Claude pick the right one.
 
 <details>
 <summary><b>More about the settings</b></summary>
@@ -154,7 +156,8 @@ It sends nothing over the network and never writes to your project.
 
 - Reads: the names of your tools, commands and MCP servers, the folder of your project, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
 - Changes what Claude sees:
-  - `tool.describe`, for all tools: sets `isDeferred` and, for the tools in `hooks/short.ts`, the shorter description.
+  - `tool.describe`, for all tools: sets `isDeferred` and, for the tools in `hooks/tools.ts`, the shorter description.
+  - `prompt.compose`: takes two sentences about tools and two product notes out of Claude Code's system prompt, by their exact text. All other text stays, and so does the text the desktop app adds, which plugins can't change.
   - `prompt.attachment`, for four lists only (postponed tools, skills, agent types, MCP server instructions): shortens the list, or holds its text back until ToolSearch loads the tool it belongs to.
 - Changes tool input: only of ToolSearch. The `tool.call` hook adds the names of tools used together to its `query`, and the text held back to its result. The input of every other tool stays as it is.
 - No hook watches or changes connections, network requests or processes. The plugin only reads Claude Code's own list of MCP servers.
