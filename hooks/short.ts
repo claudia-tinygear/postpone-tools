@@ -904,6 +904,9 @@ const CUTS: Readonly<Record<string, readonly (readonly [from: string, to: string
 export const sumOf = (text: string) =>
   [...text].reduce((sum, letter) => (Math.imul(sum, 31) + (letter.codePointAt(0) ?? 0)) | 0, 0)
 
+/** Whether there is a shorter description for some version of a tool. */
+export const hasShort = (tool: string) => Object.hasOwn(SHORT, tool) || Object.hasOwn(CUTS, tool)
+
 /** The shorter description of a tool, or its own. */
 export const shorten = (tool: string, description: string) => {
   const own = (description ?? '').trim()

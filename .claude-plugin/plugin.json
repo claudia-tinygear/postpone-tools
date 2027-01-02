@@ -1,7 +1,7 @@
 {
   "name": "postpone-tools",
   "displayName": "Postpone Tools & Skills",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Save tokens in Claude Code: tools, MCP servers and skills load only when needed, with shorter descriptions. You choose what always loads.",
   "author": {
     "name": "Tiny Gear Co."
@@ -38,6 +38,12 @@
       "title": "Preload Skill",
       "description": "POSTPONED: None",
       "default": ""
+    },
+    "hint_length": {
+      "type": "number",
+      "title": "Hint Length",
+      "description": "Characters kept of the description of each postponed skill and server, so Claude knows when to use it. 0 keeps skill names only and saves the most.",
+      "default": 60
     }
   }
 }

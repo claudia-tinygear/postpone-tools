@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { addCompanions, fillLists, fixNames, loadedOf } from './rules'
+import { addCompanions, fillLists, fixNames, hintOf, loadedOf, trimAgents, trimInstructions, trimSkills } from './rules'
 import { shorten } from './short'
 
 const LIST = [
@@ -27,6 +27,7 @@ const MANIFEST = JSON.stringify({
 
 const beneath = (on: any) => {
   mock.store(on, {})
+  on('session.root', () => ({ value: '/project' }) as any)
   on('tool.describe', (_: unknown, e: any) => ({
     description: e.description,
     ...(e.isDeferred && { isDeferred: true }),
@@ -79,7 +80,7 @@ test('postponed skills keep only their names', { options: SAVED }, async ($, on)
   beneath(on)
   const { text } = await attach($, 'skill_listing', LIST)
   expect(text).toContain('- kat: Delegate to Kat.')
-  expect(text).toContain('needs one: claude-api, review, anthropic-skills:docx')
+  expect(text).toContain('\n- claude-api, review, anthropic-skills:docx')
   expect(text).not.toContain('TRIGGER')
   expect(text).not.toContain('Reads the change')
 })
@@ -242,4 +243,82 @@ test('ToolSearch loads companions that exist, and not again', async ($, on) => {
     await ($ as any).tool.call({ tool: 'ToolSearch', query })
 
   expect(queries).toEqual(['select:EnterPlanMode', 'select:WebSearch,WebFetch', 'select:WebSearch'])
+})
+
+const NONE = loadedOf({})
+
+test('no skill or text of the skill list is lost', () => {
+  const list = 'Intro\n\n- a: Does a.\n- bare\n- c: Does c.\n\nAbout the whole list.'
+  expect(trimSkills(list, NONE)).toEqual({
+    text: 'Intro\n\n- a, bare, c\n\nAbout the whole list.',
+    skills: ['a', 'bare', 'c'],
+  })
+})
+
+test('a line in a skill description is not a skill', () => {
+  const list = '- a: Does a. Modes:\n- fast: quick\n- c: Does c.\n- hidden: Not a command.'
+  const known = new Map([['a', 'Does a. Modes: - fast: quick'], ['c', 'Does c.']])
+  expect(trimSkills('- C (c): Does c.', NONE, known)).toEqual({ text: '- C', skills: ['C'] })
+  expect(trimSkills(list, NONE, known)).toEqual({ text: '- hidden: Not a command.\n- a, c', skills: ['a', 'c'] })
+  expect(trimSkills(list, loadedOf({ preload_skills: 'a' }), known).text)
+    .toBe('- a: Does a. Modes:\n- fast: quick\n- hidden: Not a command.\n- c')
+})
+
+test('a hint is the first sentence, or whole words', () => {
+  expect(hintOf('Makes charts. Use it for data.', 20)).toBe('Makes charts.')
+  expect(hintOf('Makes charts from any data', 18)).toBe('Makes charts from…')
+  expect(hintOf('Short', 20)).toBe('Short')
+  expect(hintOf('Short', 0)).toBe('')
+  expect(trimSkills('- a: Makes charts. Use it for data.\n- b', NONE, new Map(), 20).text)
+    .toBe('- a: Makes charts.\n- b')
+})
+
+test('a server without tools keeps its instructions, wherever it is listed', () => {
+  const list = 'Intro\n\n## one\nUse one. Then two.\n## Part\nMore.\n## bare server\nRule.'
+  const cut = { mcp__one: '## one\nUse one. Then two.\n## Part\nMore.' }
+  const connected = new Set(['mcp__one', 'mcp__bare_server'])
+  expect(trimInstructions(list, NONE, ['mcp__one'], connected))
+    .toEqual({ text: 'Intro\n\n## bare server\nRule.', cut })
+  expect(trimInstructions(list, NONE, ['mcp__one'], connected, 10))
+    .toEqual({ text: 'Intro\n\n## one\nUse one.\n## bare server\nRule.', cut })
+})
+
+test('notices that something is gone stay', () => {
+  const gone = '\n\nThese agent types are no longer available:\n- late'
+  expect(trimAgents(`New agent types:\n- x: Does x.${gone}`)).toBe(`Agent types: x${gone}`)
+  const left = 'These MCP servers have disconnected:\nold'
+  expect(trimInstructions(`Intro\n\n## one\nRule.\n\n${left}`, NONE, ['mcp__one']).text).toBe(left)
+})
+
+test('one MCP tool can be preloaded, and brings its instructions', { options: { preload_tools: 'mcp__fake__one' } }, async ($, on) => {
+  beneath(on)
+  const text = 'Intro\n\n## fake\nRule one.'
+  expect((await describe($, 'mcp__fake__one')).isDeferred).not.toBe(true)
+  expect((await describe($, 'mcp__fake__two')).isDeferred).toBe(true)
+  expect((await attach($, 'mcp_instructions_delta', text)).text).toBe(text)
+})
+
+test('after a turn the lists are made anew, with the names not found', () => {
+  const options = { preload_tools: 'Bash, Raed', preload_skills: 'kat' }
+  const names = ['Bash', 'Edit', 'skill:kat']
+  const text = fillLists(MANIFEST, loadedOf(options), names, { options, names, note: 'NOTE' })
+  const { preload_tools, preload_servers, preload_skills } = JSON.parse(text).userConfig
+  expect(preload_tools.description).toBe('POSTPONED: Edit | NOT FOUND in the last session: Raed | NOTE')
+  expect(preload_servers.description).toBe('POSTPONED: None')
+  expect(preload_skills.description).toBe('POSTPONED: None')
+  // At the next start the notes go and the names stay.
+  expect(JSON.parse(fillLists(text, loadedOf(options), [])).userConfig.preload_tools.description).toBe('POSTPONED: Edit')
+})
+
+test('after /clear the agent list is short again', { options: SAVED }, async ($, on) => {
+  on('tool.call', { tool: 'ToolSearch' }, async () => ({ result: { matches: ['Agent'] } }) as any)
+  on('session.end', () => ({}) as any)
+  beneath(on)
+  const list = 'Available agent types for the Agent tool:\n- Explore: Searches files.'
+  const type = 'agent_listing_delta'
+  await attach($, type, list)
+  await ($ as any).tool.call({ tool: 'ToolSearch', query: 'q' })
+  expect((await attach($, type, list)).text).toBe(list)
+  await ($ as any).session.end({ reason: 'clear', sessionId: 's' })
+  expect((await attach($, type, list)).text).toBe('Agent types: Explore')
 })

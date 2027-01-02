@@ -1,19 +1,17 @@
 # Postpone Tools: save tokens in Claude Code
-**Reduce Claude Code token usage and free up your context window.** This plugin loads tools, MCP servers and skills only when a task needs them. You choose what always loads.
-
-Every tool, MCP server and skill you add puts text into Claude's context, needed or not. That context bloat costs tokens and leaves less room for your code and conversation. Postpone Tools adds lazy loading: Claude sees the names and gets the rest on demand.
+**Reduce Claude Code token usage and free up your context window.** Every tool, MCP server and skill you add puts text into Claude's context, needed or not. Postpone Tools adds lazy loading: at the start, Claude gets only the names of built-in tools, MCP tools and agent types, and a short hint for each skill and MCP server. A tool's description and parameters load when Claude looks it up with ToolSearch, and a skill's content when it runs. The plugin also shortens the longest tool descriptions. It removes no tool or skill, and you choose what always loads.
 
 ## How it reduces context usage
 | | Without the plugin | With the plugin |
 |-|-|-|
 | Built-in tools | Many load in full at the start | Claude sees the name and loads the rest with ToolSearch |
 | MCP tools | Most wait for ToolSearch, some always load | All wait, unless you choose otherwise |
-| MCP server instructions | Load at the start | Load with the server's first tool |
+| MCP server instructions | Load at the start | A short hint; the rest loads with the server's first tool |
 | List of postponed names | Every name in full | Grouped by server, without repeats |
 | Agent types | Name and description listed | Only the name listed; descriptions load with the Agent tool |
-| Skills | Name and description listed | Only the name listed; all still run when typed |
+| Skills | Name and description listed | Name and a short hint listed; all still run when typed |
 | Tool descriptions | In full | Shorter, for the largest tools of Claude Code and most of its desktop app |
-| Tools used together | One search each | Some load together: the browser's page tools, WebSearch with WebFetch, plan mode's enter and exit |
+| Tools used together | One search each | Some bring others along: opening a browser page brings the tools to read and use it, WebSearch brings WebFetch, entering plan mode brings leaving it |
 
 The shorter descriptions are written by hand to keep every rule and limit. Each replaces only the exact text it was written for (Claude Code 2.1.358 and its desktop app): after an update, a changed description stays as it is. Descriptions of your own MCP tools and of parameters never change.
 
@@ -30,47 +28,59 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 
 | Setting | Always loads | Default |
 |-|-|-|
-| Preload Tool | Built-in tools | AskUserQuestion, Bash, Edit, Read, Skill, Write |
+| Preload Tool | Built-in tools, or one MCP tool by its full name (`mcp__server__tool`) | AskUserQuestion, Bash, Edit, Read, Skill, Write |
 | Preload Server | MCP servers | None |
 | Preload Skill | Skills | None |
 
+**Hint Length** (default 60): how many characters Claude sees of the description of each postponed skill and server. 0 leaves only skill names, which saves the most; a longer hint helps Claude pick the right one.
+
 - Type names separated by commas, in any case. Below each setting, `POSTPONED:` lists the rest.
 - Changes apply to new sessions. Reopen the page to see the new lists.
-- The lists fill in when a session starts, and start again after an update.
-- A misspelt name does nothing: the right one stays under `POSTPONED:`.
+- The lists show your latest session. They fill in when it starts and are made anew after each turn.
+- `NOT FOUND in the last session:` shows names you typed that the session didn't have: misspelt, or from a server or project not in use.
+- `SHORTER DESCRIPTIONS in use: 38 of 41` shows for how many tools our shorter text still fits. A drop after an update of Claude Code means those tools use their full description until this plugin is updated.
+- Skills that can't be run with `/` keep their full description.
 - Keep Bash and Read loaded: Claude needs them in nearly every session.
 - Agent is postponed since it is the largest of the common tools. If you use subagents in most sessions, add it to Preload Tool.
 - ToolSearch and the tools that end a run always load.
 
 ## FAQ
 ### How many tokens does it save?
-That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example for version 1.2.0 in Claude Code 2.1.358 with Claude Opus 5.6, the default settings and only a few small MCP servers and skills added:
+That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example for version 1.3.0 in Claude Code 2.1.358, with the default settings:
 
-| Tokens in the first request | Without (measured) | With 1.2.0 (estimated) | Saved |
+| Tokens in the first request | Without | With 1.3.0 | Saved |
 |-|-|-|-|
-| Interactive session, with MCP servers | 32,966 | about 11,500 | **about 21,500 (65%)** |
-| Print mode (`claude -p`), with MCP servers | 22,152 | about 8,400 | **about 13,800 (62%)** |
-| Print mode, no MCP servers | 20,035 | about 7,300 | **about 12,700 (64%)** |
+| Print mode (`claude -p`) | 23,386 | 13,366 | **10,020 (42%)** |
 
-- Without: each figure comes from two or three new sessions with the same prompt, tools, MCP servers and skills, and they gave the same total. We left out one more session (20,381), because one of its MCP servers hadn't connected.
-- With: estimated from earlier measurements and the text length of captured requests. 1.2.0 sends about 1,500 fewer characters in the first request than 1.1.0, roughly 400 tokens.
+- Measured as described below, three runs with the same result. Both totals include our own instruction files, which the plugin doesn't change.
+- Interactive sessions load more tools than print mode. We haven't measured those with this version.
 - Many MCP tools save a little more, because their names are grouped by server.
 - The measured totals include tokens written to and read from the cache.
 - The saving shrinks as Claude loads what a task needs. The Agent tool and the descriptions of agent types are the largest part to come back.
 - Your bill or usage limit drops by a smaller share: later requests mostly reread the context from the cache, which costs less.
 
-To measure your own, run `/context` in a new session with and without the plugin.
+To measure your own, run both commands in the same folder, in a terminal where you are logged in to Claude Code.
+
+Without the plugin:
+```
+claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"postpone-tools@tinygear":false}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
+```
+With the plugin:
+```
+claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"postpone-tools@tinygear":true}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
+```
+Each starts a new session with one short prompt and shows three numbers. Add them up: that is the first request. The difference between the two totals is what the plugin saves. Your settings don't change. Don't compare with `/context`: it counts skills and server instructions as if they were not shortened.
 
 ### Doesn't Claude Code already defer MCP tools?
 Yes, most of them, with tool search. This plugin also postpones built-in tools, MCP server instructions and skill descriptions, and lets you choose the exceptions.
 
 ### Can Claude still use a postponed tool or skill?
-Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the first time. Claude picks a postponed skill by its name alone, so preload the skills it should recognise by their description.
+Yes. Claude finds a tool by name with ToolSearch, which takes one extra step the first time. Claude picks a postponed skill by its name and hint, so preload the skills it should recognise by their full description.
 
 ## What it reads and writes
-- Reads: the names of your tools, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
-- Changes: what Claude sees of them, as described above. For each tool, its `tool.describe` hook switches whether the tool is postponed (`isDeferred`) and puts in the shorter description from `hooks/short.ts`, if there is one. When Claude loads a tool by name, a hook adds the tools used with it to that ToolSearch query. Other hooks shorten the lists of postponed tools and skills and the MCP server instructions, and add those instructions back once ToolSearch loads the server's first tool.
-- Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store of skill names, server instructions and the latest list of agent types, on your computer.
+- Reads: the names of your tools, commands and MCP servers, the folder of your project, the skill list, the list of agent types and the MCP server instructions given to Claude, and its own settings.
+- Changes: only what Claude sees of them. The `tool.describe` hook sets `isDeferred` and the shorter description from `hooks/short.ts`. Other hooks shorten the lists, hold back server instructions and agent descriptions until ToolSearch loads their tool, and add the tools used together to its query.
+- Writes: one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy. The Settings page shows its text from there. The plugin only updates the `POSTPONED:` lists in the setting descriptions. It never writes to a source folder or your project. It also keeps a small store on your computer: skill names, and the server instructions and agent types of your 20 latest projects.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.
 
 ## Development
