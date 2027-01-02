@@ -115,7 +115,7 @@ const SHORT: Readonly<Record<string, Short>> = {
     1650261759,
     'Open the Browser pane: `url` opens a tab at a URL without a dev server (external sites, staging, docs, deployed app); `name` starts a dev server from .claude/launch.json, or reuses it if running. If that file doesn\'t exist, create it first:',
     '{"version": "0.0.1", "configurations": [{"name": "<unique-name>", "runtimeExecutable": "<command, e.g. npm>", "runtimeArgs": ["run", "dev"], "port": <port>}]}',
-    'Optional "url" (http/https) opens there instead of http://localhost:<port>. A localhost "url" must be only the server\'s origin, matching the port, no path or query (e.g. "https://localhost:8443"); navigate to a page afterwards. Non-localhost URLs may carry paths and are subject to the user\'s permission and the organization\'s browsing policy. "url" without a command attaches to an already-running server. Only include servers you need to preview. ALWAYS use this instead of Bash for running servers. If the deliverable is already published as an Artifact, update the Artifact instead.',
+    'Optional "url" (http/https) opens there instead of localhost:<port> (http). A localhost "url" must be only the server\'s origin, matching the port, no path or query (e.g. localhost:8443 with its https scheme); navigate to a page afterwards. Non-localhost URLs may carry paths and are subject to the user\'s permission and the organization\'s browsing policy. "url" without a command attaches to an already-running server. Only include servers you need to preview. ALWAYS use this instead of Bash for running servers. If the deliverable is already published as an Artifact, update the Artifact instead.',
   ],
   mcp__Claude_Browser__read_page: [
     'Read the current page in the',
