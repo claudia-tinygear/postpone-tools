@@ -54,7 +54,7 @@ test('everything is postponed but the loaded list and the locked tools', { optio
     expect((await describe($, tool, { isDeferred: tool === 'Bash' })).isDeferred).not.toBe(true)
 })
 
-test('a postponed server gives its instructions once its tools load', async ($, on) => {
+test('a postponed server gives its instructions once its tools load', { options: { hint_length: 0 } }, async ($, on) => {
   beneath(on)
   const intro = '# MCP Server Instructions\n\nHow to use the tools:\n'
   const fake = '## fake\nRule one.\n## Part of fake\nRule two.'
@@ -76,7 +76,7 @@ test('a server that always loads keeps its instructions', { options: SAVED }, as
   expect((await attach($, 'mcp_instructions_delta', text)).text).toBe(text)
 })
 
-test('postponed skills keep only their names', { options: SAVED }, async ($, on) => {
+test('without hints, postponed skills keep only their names', { options: { ...SAVED, hint_length: 0 } }, async ($, on) => {
   beneath(on)
   const { text } = await attach($, 'skill_listing', LIST)
   expect(text).toContain('- kat: Delegate to Kat.')
@@ -312,7 +312,7 @@ test('after a turn the lists are made anew, with the names not found', () => {
 
 test('after /clear the agent list is short again', { options: SAVED }, async ($, on) => {
   on('tool.call', { tool: 'ToolSearch' }, async () => ({ result: { matches: ['Agent'] } }) as any)
-  on('session.end', () => ({}) as any)
+  on('session.end', () => ({ sessionId: 's' }) as any)
   beneath(on)
   const list = 'Available agent types for the Agent tool:\n- Explore: Searches files.'
   const type = 'agent_listing_delta'
