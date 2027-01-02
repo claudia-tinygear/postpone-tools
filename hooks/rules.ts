@@ -96,14 +96,52 @@ export const trimInstructions = (list: string, loaded: Loaded, servers: string[]
   return { text: kept.some(part => part.startsWith('## ')) ? kept.join('\n') : null, cut }
 }
 
-/** The list of postponed tool names without the loaded ones, and with those of `add` it lacks. */
-export const fixNames = (list: string, loaded: Loaded, add: string[]) => {
-  const found = list.match(/(before calling them:\n)((?:[^\n]+(?:\n|$))+)/)
+const NAMES = /(before calling them:\n)((?:[^\n]+(?:\n|$))+)/
+// A line is a name, or "name: when to use it".
+const nameOf = (line: string) => line.split(': ')[0] ?? line
+
+/** The names Claude Code lists. */
+export const listedIn = (list: string) =>
+  (list.match(NAMES)?.[2] ?? '').split('\n').filter(Boolean).map(nameOf)
+
+const GROUPED = 'A line "mcp__server__: a, b" stands for mcp__server__a and mcp__server__b; always use full names.'
+
+/** One line for each server with several tools, so its prefix is not repeated. */
+const groupNames = (lines: string[]) => {
+  const groups = new Map<string, string[]>()
+  for (const line of lines) {
+    const id = idOf(line)
+    // A line that says when to use the tool stays whole.
+    const isPlain = id !== line && line.startsWith(`${id}__`) && !line.includes(': ')
+    const key = isPlain ? `${id}__` : line
+    groups.set(key, [...(groups.get(key) ?? []), line])
+  }
+  const grouped = [...groups].map(([key, [first = key, ...rest]]) =>
+    rest.length > 0
+      ? `${key}: ${[first, ...rest].map(name => name.slice(key.length)).join(', ')}`
+      : first,
+  )
+  const text = [GROUPED, ...grouped]
+
+  // A short list can be cheaper as it is.
+  return text.join('\n').length < lines.join('\n').length ? text : lines
+}
+
+/**
+ * The list of postponed tool names without the loaded ones and those in `told`, and
+ * with those of `add` it lacks.
+ */
+export const fixNames = (
+  list: string,
+  loaded: Loaded,
+  add: string[],
+  told: ReadonlySet<string> = new Set(),
+) => {
+  const found = list.match(NAMES)
   if (!found) return list
   const [block = '', head = '', body = ''] = found
-  // A line is a name, or "name: when to use it".
-  const nameOf = (line: string) => line.split(': ')[0] ?? line
-  const isWaiting = (name: string) => isLocked(name) || !isLoaded(loaded, idOf(name))
+  const isWaiting = (name: string) =>
+    !told.has(name) && (isLocked(name) || !isLoaded(loaded, idOf(name)))
   const before = body.split('\n').filter(Boolean)
   const names = new Set(before.map(nameOf))
   const lines = [
@@ -111,7 +149,7 @@ export const fixNames = (list: string, loaded: Loaded, add: string[]) => {
     ...add.filter(name => !isLoaded(loaded, idOf(name)) && !names.has(name)),
   ]
   const end = body.endsWith('\n') ? '\n' : ''
-  if (lines.length > 0) return list.replace(block, () => head + lines.join('\n') + end)
+  if (lines.length > 0) return list.replace(block, () => head + groupNames(lines).join('\n') + end)
 
   // Nothing left to name: drop the list, and keep what else the message says.
   const rest = list.slice((found.index ?? 0) + block.length).trim()

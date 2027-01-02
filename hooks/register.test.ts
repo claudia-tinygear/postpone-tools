@@ -124,3 +124,31 @@ test('a list with only loaded names goes, the rest of the message stays', () => 
   expect(fixNames(`${list}\nStill connecting: fake`, loaded, [])).toBe('Still connecting: fake')
   expect(fixNames('Something else', loaded, ['WebSearch'])).toBe('Something else')
 })
+
+test('names this plugin added are not repeated, but come back after compaction', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const type = 'deferred_tools_delta'
+  const head = 'Load them before calling them:\n'
+  await attach($, type, NAMES)
+  const repeat = `${head}ReportFindings\nmcp__fake__one\nmcp__new__one`
+
+  expect((await attach($, type, repeat)).text).toBe(`${head}mcp__new__one`)
+  expect((await attach($, type, repeat)).text).toBe(repeat)
+  await attach($, 'skill_listing', LIST)
+  expect((await attach($, type, `${NAMES}\nReportFindings`)).text).toContain('ReportFindings')
+})
+
+test('a full list straight after the first one stays whole', { options: SAVED }, async ($, on) => {
+  beneath(on)
+  const type = 'deferred_tools_delta'
+  await attach($, type, NAMES)
+  expect((await attach($, type, `${NAMES}\nReportFindings`)).text).toContain('ReportFindings')
+})
+
+test('tools of one server share a line when that is shorter', () => {
+  const head = 'Load them before calling them:\n'
+  const names = ['get', 'list', 'create', 'update', 'remove', 'search'].map(name => `mcp__long_server_name__${name}`)
+  const text = fixNames([head + 'WebSearch', ...names, 'mcp__other__one', 'mcp__other__two: Use it late.'].join('\n'), loadedOf({}), [])
+  expect(text).toContain('\nWebSearch\nmcp__long_server_name__: get, list, create, update, remove, search\nmcp__other__one\nmcp__other__two: Use it late.')
+  expect(text).toContain('always use full names')
+})

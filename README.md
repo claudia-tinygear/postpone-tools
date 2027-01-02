@@ -9,6 +9,7 @@ Every tool, MCP server and skill you add puts text into Claude's context, needed
 | Built-in tools | Many load in full at the start | Claude sees the name and loads the rest with ToolSearch |
 | MCP tools | Most wait for ToolSearch, some always load | All wait, unless you choose otherwise |
 | MCP server instructions | Load at the start | Load with the server's first tool |
+| List of postponed names | Every name in full | Grouped by server, without repeats |
 | Skills | Name and description listed | Only the name listed; all still run when typed |
 
 New tools, servers and skills start postponed too.
@@ -24,7 +25,7 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 
 | Setting | Always loads | Default |
 |-|-|-|
-| Preload Tool | Built-in tools | Agent, AskUserQuestion, Bash, Edit, Read, Skill, Write |
+| Preload Tool | Built-in tools | AskUserQuestion, Bash, Edit, Read, Skill, Write |
 | Preload Server | MCP servers | None |
 | Preload Skill | Skills | None |
 
@@ -33,6 +34,7 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 - The lists fill in when a session starts, and start again after an update.
 - A misspelt name does nothing: the right one stays under `POSTPONED:`.
 - Keep Bash and Read loaded: Claude needs them in nearly every session.
+- Agent is postponed since it is the largest of the common tools. If you use subagents in most sessions, add it to Preload Tool.
 - ToolSearch and the tools that end a run always load.
 
 ## FAQ

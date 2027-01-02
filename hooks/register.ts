@@ -7,6 +7,7 @@ import {
   idOf,
   isLoaded,
   isLocked,
+  listedIn,
   loadedOf,
   trimInstructions,
   trimSkills,
@@ -51,6 +52,9 @@ export const register: Register = (on, options) => {
   // Whose instructions Claude, or a subagent, has been given since they were cut.
   const given = new Set<string>()
   let announced = false
+  // The first list as Claude Code wrote it, and the names this plugin added to it.
+  let listed = new Set<string>()
+  let added = new Set<string>()
 
   on('session.start', async ($, e, next) => {
     // Also runs after a save, which reloads the plugin.
@@ -73,8 +77,17 @@ export const register: Register = (on, options) => {
   on('prompt.attachment', { type: 'deferred_tools_delta' }, async ($, e, next) => {
     const isFirst = !e.agentId && !announced
     const add = isFirst ? (await $.tool.list()).map(({ name }) => name) : []
-    if (isFirst) announced = true
-    const text = fixNames(e.text, loaded, add)
+    const names = listedIn(e.text)
+    if (isFirst) {
+      announced = true
+      listed = new Set(names)
+      added = new Set(add.filter(name => !listed.has(name)))
+    }
+    // Claude Code lists the added names itself in the next message: once is enough.
+    // A list that repeats the first one is a new start, after compaction: it stays whole.
+    const isRepeat = !isFirst && !e.agentId && !names.some(name => listed.has(name))
+    const text = fixNames(e.text, loaded, add, isRepeat ? added : undefined)
+    if (!isFirst && !e.agentId) added = new Set()
 
     return text === null ? { text } : next({ ...e, text })
   }).catch(($, e, next) => next(e))

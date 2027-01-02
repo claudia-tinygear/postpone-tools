@@ -25,7 +25,7 @@
       "type": "string",
       "title": "Preload Tool",
       "description": "POSTPONED: None",
-      "default": "Agent, AskUserQuestion, Bash, Edit, Read, Skill, Write"
+      "default": "AskUserQuestion, Bash, Edit, Read, Skill, Write"
     },
     "preload_servers": {
       "type": "string",
