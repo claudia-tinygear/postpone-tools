@@ -4,12 +4,14 @@
 
 > <div align="center">
 >
-> ## ⚡ 45% fewer tokens in the first request
-> From 23,269 to 12,892 in our own test with four MCP servers, on top of what Claude Code already saves by itself. [Compare Claude Code token savers](#how-does-it-compare-with-similar-projects)
+> ## ⚡ 45% fewer tokens in your first request ⚡
+> From 23,269 tokens to 12,892, on top of Claude Code's own tool search.
+>
+> **Saves over 125% more than the nearest competitor we tested**
 >
 > </div>
 
-[Install](#install-the-claude-code-plugin) · [Token savings compared](#how-does-it-compare-with-similar-projects) · [How lazy loading works](#how-it-reduces-claude-code-token-usage) · [Settings](#settings-choose-what-always-loads) · [FAQ](#faq) · [Privacy](#privacy-what-the-plugin-reads-and-writes)
+[Install](#install-the-claude-code-plugin) · [Compare](#how-does-it-compare-with-similar-projects) · [How lazy loading works](#how-it-reduces-claude-code-token-usage) · [Settings](#settings-choose-what-always-loads) · [FAQ](#faq) · [Privacy](#privacy-what-the-plugin-reads-and-writes)
 
 ## Install the Claude Code plugin
 Paste this in Claude Code, then start a new session:
