@@ -165,7 +165,7 @@ It sends nothing over the network and never writes to your project.
 </details>
 
 ## Development
-Try a change with `claude --plugin-dir .`, and run the tests with `claude plugin test`. The `POSTPONED:` lists only fill in an installed copy. Raise `version` in `.claude-plugin/plugin.json` with every release.
+Try a change with `claude --plugin-dir .`. The `POSTPONED:` lists only fill in an installed copy. Raise `version` in `.claude-plugin/plugin.json` with every release.
 
 ## License
 Free for personal use. For use at work, [contact us](https://github.com/claudia-tinygear/tinygear-lazyloader/issues). See [LICENSE](LICENSE) for the terms.
