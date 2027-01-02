@@ -157,7 +157,7 @@ It sends nothing over the network and never writes to your project.
   - `tool.describe`, for all tools: sets `isDeferred` and, for the tools in `hooks/short.ts`, the shorter description.
   - `prompt.attachment`, for four lists only (postponed tools, skills, agent types, MCP server instructions): shortens the list, or holds its text back until ToolSearch loads the tool it belongs to.
 - Changes tool input: only of ToolSearch. The `tool.call` hook adds the names of tools used together to its `query`, and the text held back to its result. The input of every other tool stays as it is.
-- Watches connections: the `mcp.connect` hook only notes the name of each MCP server that connects. It passes the connection on unchanged and makes none itself. No hook watches or changes network requests or processes.
+- No hook watches or changes connections, network requests or processes. The plugin only reads Claude Code's own list of MCP servers.
 - Writes one settings file, on purpose: `.claude-plugin/plugin.json` in its own installed copy, when a session starts and after each turn, if the lists changed. It only updates the lists and notes in the setting descriptions, which the Settings page shows. It never writes to a source folder or your project.
 - Writes a small store on your computer, for resumed sessions: the folder, server instructions and agent types of your 10 latest projects.
 - It doesn't read your other settings, environment variables or project files, and sends nothing over the network.

@@ -55,6 +55,13 @@ async function listIds($: EngineInterface) {
   return [...new Set(tools.map(({ name }) => idOf(name)))]
 }
 
+// The servers of the session, also those without tools.
+async function listServers($: EngineInterface) {
+  const { value } = await $.state.get({ plugin: 'engine', key: 'servers' })
+
+  return new Set((value ?? []).map(({ name }) => serverIdOf(name)))
+}
+
 // An installed copy sits in `cache/<marketplace>/<plugin>/<version>`. Only there
 // may the lists change: a source folder stays free of anyone's own tool names.
 const isInstalled = (root: string) =>
@@ -80,8 +87,6 @@ async function refresh(
 export const register: Register = (on, options) => {
   const loaded = loadedOf(options)
   const hint = Number(options.hint_length) || 0
-  // The servers Claude Code connects, also those without tools.
-  const connected = new Set<string>()
   // The skills listed in this session.
   const seenSkills = new Set<string>()
   // For each tool we have a shorter description for: whether it still fits.
@@ -124,12 +129,6 @@ export const register: Register = (on, options) => {
 
     return next(e)
   })
-
-  on('mcp.connect', async ($, e, next) => {
-    connected.add(serverIdOf(e.server))
-
-    return next(e)
-  }).catch(($, e, next) => next(e))
 
   on('turn.complete', async ($, e, next) => {
     const fits = [...shortened.values()].filter(Boolean).length
@@ -195,6 +194,7 @@ export const register: Register = (on, options) => {
   // A postponed server's instructions wait until ToolSearch loads one of its tools.
   on('prompt.attachment', { type: 'mcp_instructions_delta' }, async ($, e, next) => {
     const servers = await listIds($)
+    const connected = await listServers($).catch(() => new Set<string>())
     const { text, cut } = trimInstructions(e.text, loaded, servers, connected, hint)
     const ids = Object.keys(cut)
     if (ids.length === 0) return next(e)

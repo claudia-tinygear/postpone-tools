@@ -83,7 +83,7 @@ const SHORT: Readonly<Record<string, Short>> = {
     '',
     'Same shell environment as Bash. Every monitor is killed after `timeout_ms` (default 5 minutes, at most 30) with one notice and the event count: re-arm if still needed; for long watches set the maximum, and widen the filter if an expiry without events was unexpected. TaskStop cancels early.',
     '',
-    '**ws source**: `ws: {url: \'wss://…\', protocols: [\'v1\']}` instead of `command` streams a WebSocket: each text frame is one event (multiline stays one), binary frames show as `[binary frame, N bytes]`, close ends the watch with its code; errors surface before it. Same rate limit: subscribe to a filtered feed. Prefer it over `websocat`; use a command when frames need filtering or transforming first.',
+    '**ws source**: `ws: {url, protocols: [\'v1\']}` (url: a WebSocket address) instead of `command` streams a WebSocket: each text frame is one event (multiline stays one), binary frames show as `[binary frame, N bytes]`, close ends the watch with its code; errors surface before it. Same rate limit: subscribe to a filtered feed. Prefer it over `websocat`; use a command when frames need filtering or transforming first.',
   ],
   mcp__Claude_Browser__browser_batch: [
     'Execute a sequence of Browser pane',
