@@ -40,17 +40,19 @@ In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: 
 
 ## FAQ
 ### How many tokens does it save?
-That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example, measured with version 1.0.0 in Claude Code 2.1.358 with Claude Opus 5.6, the default settings and only a few small MCP servers and skills added:
+That depends on your tools, MCP servers and skills: the more you have, the more there is to postpone. An example for version 1.1.0 in Claude Code 2.1.358 with Claude Opus 5.6, the default settings and only a few small MCP servers and skills added:
 
-| Tokens in the first request | Without | With | Saved |
+| Tokens in the first request | Without (measured) | With 1.1.0 (estimated) | Saved |
 |-|-|-|-|
-| Interactive session, with MCP servers | 32,966 | 15,283 | **17,683 (54%)** |
-| Print mode (`claude -p`), with MCP servers | 22,152 | 12,202 | **9,950 (45%)** |
-| Print mode, no MCP servers | 20,035 | 11,093 | **8,942 (45%)** |
+| Interactive session, with MCP servers | 32,966 | about 11,900 | **about 21,100 (64%)** |
+| Print mode (`claude -p`), with MCP servers | 22,152 | about 8,800 | **about 13,300 (60%)** |
+| Print mode, no MCP servers | 20,035 | about 7,700 | **about 12,300 (62%)** |
 
-- Each figure comes from two or three new sessions with the same prompt, tools, MCP servers and skills, and they gave the same total. We left out one more session without the plugin (20,381), because one of its MCP servers hadn't connected.
-- The totals include tokens written to and read from the cache.
-- The saving shrinks a little as Claude loads what a task needs.
+- Without: each figure comes from two or three new sessions with the same prompt, tools, MCP servers and skills, and they gave the same total. We left out one more session (20,381), because one of its MCP servers hadn't connected.
+- With: estimated from earlier measurements and the text length of captured requests.
+- Many MCP tools save a little more, because their names are grouped by server.
+- The measured totals include tokens written to and read from the cache.
+- The saving shrinks as Claude loads what a task needs. The Agent tool and the descriptions of agent types are the largest part to come back.
 - Your bill or usage limit drops by a smaller share: later requests mostly reread the context from the cache, which costs less.
 
 To measure your own, run `/context` in a new session with and without the plugin.
