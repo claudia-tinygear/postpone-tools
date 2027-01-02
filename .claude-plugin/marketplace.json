@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "postpone-tools",
+      "name": "tinygear-lazyloader",
       "source": "./",
       "description": "Save tokens in Claude Code: tools, MCP servers and skills load only when needed, with shorter descriptions. You choose what always loads."
     }

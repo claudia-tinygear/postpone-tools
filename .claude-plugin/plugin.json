@@ -1,6 +1,6 @@
 {
-  "name": "postpone-tools",
-  "displayName": "Postpone Tools & Skills",
+  "name": "tinygear-lazyloader",
+  "displayName": "Tiny Gear Lazyloader",
   "version": "1.3.0",
   "description": "Save tokens in Claude Code: tools, MCP servers and skills load only when needed, with shorter descriptions. You choose what always loads.",
   "author": {

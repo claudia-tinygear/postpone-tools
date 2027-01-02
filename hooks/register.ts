@@ -64,7 +64,7 @@ async function listIds($: EngineInterface) {
 // An installed copy sits in `cache/<marketplace>/<plugin>/<version>`. Only there
 // may the lists change: a source folder stays free of anyone's own tool names.
 const isInstalled = (root: string) =>
-  /\/cache\/[^/]+\/postpone-tools\/[^/]+\/?$/.test(root.replaceAll('\\', '/'))
+  /\/cache\/[^/]+\/tinygear-lazyloader\/[^/]+\/?$/.test(root.replaceAll('\\', '/'))
 
 // Lists what is postponed below each setting, in this plugin's own plugin.json. At the
 // start, when servers may still be connecting, names are only added. After a turn, with

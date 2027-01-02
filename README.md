@@ -1,5 +1,5 @@
-# Postpone Tools: save tokens in Claude Code
-**Reduce Claude Code token usage and free up your context window.** Every tool, MCP server and skill you add puts text into Claude's context, needed or not. Postpone Tools adds lazy loading: at the start, Claude gets only the names of built-in tools, MCP tools and agent types, and a short hint for each skill and MCP server. A tool's description and parameters load when Claude looks it up with ToolSearch, and a skill's content when it runs. The plugin also shortens the longest tool descriptions. It removes no tool or skill, and you choose what always loads.
+# Tiny Gear Lazyloader: save tokens in Claude Code
+**Reduce Claude Code token usage and free up your context window.** Every tool, MCP server and skill you add puts text into Claude's context, needed or not. Tiny Gear Lazyloader adds lazy loading: at the start, Claude gets only the names of built-in tools, MCP tools and agent types, and a short hint for each skill and MCP server. A tool's description and parameters load when Claude looks it up with ToolSearch, and a skill's content when it runs. The plugin also shortens the longest tool descriptions. It removes no tool or skill, and you choose what always loads.
 
 ## How it reduces context usage
 | | Without the plugin | With the plugin |
@@ -20,11 +20,11 @@ New tools, servers and skills start postponed too.
 ## Install the Claude Code plugin
 In Claude Code:
 ```
-/plugin install postpone-tools --marketplace claudia-tinygear/postpone-tools
+/plugin install tinygear-lazyloader --marketplace claudia-tinygear/tinygear-lazyloader
 ```
 
 ## Settings: choose what always loads
-In the Claude app: Plugins, Postpone Tools & Skills, Settings. In the terminal: `/plugin configure postpone-tools@tinygear`.
+In the Claude app: Plugins, Tiny Gear Lazyloader, Settings. In the terminal: `/plugin configure tinygear-lazyloader@tinygear`.
 
 | Setting | Always loads | Default |
 |-|-|-|
@@ -63,11 +63,11 @@ To measure your own, run both commands in the same folder, in a terminal where y
 
 Without the plugin:
 ```
-claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"postpone-tools@tinygear":false}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
+claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"tinygear-lazyloader@tinygear":false}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
 ```
 With the plugin:
 ```
-claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"postpone-tools@tinygear":true}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
+claude -p 'Reply with: ok' --output-format json --no-session-persistence --settings '{"enabledPlugins":{"tinygear-lazyloader@tinygear":true}}' | grep -oE '"(cache_(creation|read)_)?input_tokens": ?[0-9]+' | head -n 3
 ```
 Each starts a new session with one short prompt and shows three numbers. Add them up: that is the first request. The difference between the two totals is what the plugin saves. Your settings don't change. Don't compare with `/context`: it counts skills and server instructions as if they were not shortened.
 

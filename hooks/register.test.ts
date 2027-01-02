@@ -17,7 +17,7 @@ const tools = ['Bash', 'ToolSearch', 'ReportFindings', 'mcp__fake__one', 'mcp__f
 
 const SAVED = { preload_tools: 'Bash', preload_servers: 'demo', preload_skills: 'kat' }
 const MANIFEST = JSON.stringify({
-  name: 'postpone-tools',
+  name: 'tinygear-lazyloader',
   userConfig: {
     preload_tools: { title: 'Preload Tool', description: 'POSTPONED: WebSearch' },
     preload_servers: { title: 'Preload Server', description: 'POSTPONED: None' },
